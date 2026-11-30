@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
-  <rect width="1024" height="1024" rx="230.00" fill="#0B1426"/>
-  <rect x="196.00" y="402.00" width="84.00" height="220.00" rx="42.00" fill="#FFFFFF"/>
-  <rect x="340.00" y="292.00" width="84.00" height="440.00" rx="42.00" fill="#FFFFFF"/>
-  <rect x="484.00" y="362.00" width="84.00" height="300.00" rx="42.00" fill="#FFFFFF"/>
-  <rect x="686.00" y="264.00" width="84.00" height="496.00" fill="#FFFFFF"/>
-  <rect x="628.00" y="232.00" width="200.00" height="64.00" rx="32.00" fill="#FFFFFF"/>
-  <rect x="628.00" y="728.00" width="200.00" height="64.00" rx="32.00" fill="#FFFFFF"/>
+  <rect x="0" y="0" width="1024" height="1024" rx="230" fill="#161c1e"/>
+  <rect x="196" y="402" width="84" height="220" rx="42" fill="#FFFFFF"/>
+  <rect x="340" y="292" width="84" height="440" rx="42" fill="#FFFFFF"/>
+  <rect x="484" y="362" width="84" height="300" rx="42" fill="#FFFFFF"/>
+  <rect x="686" y="264" width="84" height="496" fill="#FFFFFF"/>
+  <rect x="628" y="232" width="200" height="64" rx="32" fill="#FFFFFF"/>
+  <rect x="628" y="728" width="200" height="64" rx="32" fill="#FFFFFF"/>
 </svg>

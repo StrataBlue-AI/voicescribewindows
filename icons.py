@@ -1,8 +1,9 @@
 """Tray and window icons drawn at runtime, one colour per app state.
 
 The VoiceScribe mark from the brand kit (brand/svg/icon.svg): white sound bars
-and a text cursor on a rounded square. Ready uses the brand blue; the other
-states only recolour the square, never the bars (a brand-kit rule).
+and a text cursor on a rounded square. Ready uses brand blue; the other states
+only recolour the square, never the bars (a brand-kit rule). Colours are the
+interface tokens from theme.py, the same ones the kit is built from.
 
 The exe, installer and shortcut icon is brand/windows/voicescribe.ico, copied
 into the build by build.ps1.
@@ -10,12 +11,14 @@ into the build by build.ps1.
 
 from PIL import Image, ImageDraw
 
+import theme
+
 STATE_COLORS = {
-    "loading": (102, 116, 143),     # brand slate #66748F: model loading / downloading
-    "idle": (29, 96, 230),          # brand primary blue #1D60E6: ready
-    "recording": (230, 68, 58),     # danger: listening
-    "transcribing": (77, 142, 255),  # brand light blue #4D8EFF: working
-    "error": (120, 40, 40),         # dark red: something failed
+    "loading": theme.rgb(theme.STEEL),       # model loading / downloading
+    "idle": theme.rgb(theme.BLUE),           # ready
+    "recording": theme.rgb(theme.DANGER),    # listening
+    "transcribing": theme.rgb(theme.CYAN),   # working
+    "error": (120, 40, 40),                  # dark red: something failed
 }
 
 # Geometry from brand/svg/icon.svg, on its 1024 x 1024 canvas.
