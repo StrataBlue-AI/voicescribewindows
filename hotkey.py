@@ -1,3 +1,4 @@
+import ctypes
 import logging
 import threading
 from typing import Callable
@@ -6,81 +7,124 @@ import keyboard
 
 log = logging.getLogger(__name__)
 
-_CTRL = "ctrl"
-_LEFT_WIN = "left windows"
+# The keyboard library reports left-hand modifiers without a side prefix.
+_ALIASES = {
+    "left ctrl": "ctrl", "control": "ctrl", "left control": "ctrl", "ctl": "ctrl",
+    "right control": "right ctrl",
+    "left shift": "shift",
+    "left alt": "alt", "right alt": "alt gr",
+    "win": "left windows", "windows": "left windows", "left win": "left windows",
+    "lwin": "left windows", "right win": "right windows", "rwin": "right windows",
+}
+
+# Ready-made combos offered in Settings. Each is held to record.
+PRESETS = {
+    "Ctrl + Win": ["ctrl", "left windows"],
+    "Ctrl + Alt": ["ctrl", "alt"],
+    "Ctrl + Shift + Space": ["ctrl", "shift", "space"],
+    "Right Alt": ["alt gr"],
+    "Right Ctrl": ["right ctrl"],
+    "F9": ["f9"],
+}
+
+
+def normalize(name: str) -> str:
+    name = (name or "").strip().lower()
+    return _ALIASES.get(name, name)
+
+
+def describe(keys: list[str]) -> str:
+    for label, combo in PRESETS.items():
+        if [normalize(k) for k in combo] == [normalize(k) for k in keys]:
+            return label
+    return " + ".join(k.title() for k in keys)
+
+
+def _mask_start_menu() -> None:
+    """Tap an unassigned virtual key so releasing Win doesn't open Start.
+
+    Windows opens the Start menu when Win is pressed and released with no
+    other key in between. VK 0xE8 is unassigned, so the tap has no effect
+    anywhere else (the same trick AutoHotkey uses).
+    """
+    try:
+        user32 = ctypes.windll.user32
+        user32.keybd_event(0xE8, 0, 0, 0)
+        user32.keybd_event(0xE8, 0, 2, 0)
+    except Exception:
+        pass
 
 
 class HotkeyMonitor:
-    """Monitors Ctrl + Left Windows key combo for push-to-talk.
+    """Push-to-talk: calls on_start when every key in the combo is held and
+    on_stop when any of them is released.
 
-    Requires running as admin on Windows for global key hooks.
-
-    Args:
-        on_start: Called when the hotkey combo is pressed (both keys down).
-        on_stop: Called when either key is released while recording.
+    Works without admin rights on Windows. The one limit (a Windows rule
+    called UIPI): while an app running as administrator has focus, a
+    non-admin VoiceScribe can't see keys or type into it.
     """
 
-    def __init__(self, on_start: Callable, on_stop: Callable):
+    def __init__(self, on_start: Callable, on_stop: Callable,
+                 keys: list[str] | None = None):
         self._on_start = on_start
         self._on_stop = on_stop
-        self._ctrl_down = False
-        self._win_down = False
+        self._keys: set[str] = set()
+        self._down: set[str] = set()
         self._recording = False
         self._lock = threading.Lock()
-        self._hooked = False
+        self._hook = None
+        self.set_keys(keys or ["ctrl", "left windows"])
+
+    def set_keys(self, keys: list[str]) -> None:
+        normalized = {normalize(k) for k in keys if k and k.strip()}
+        if not normalized:
+            raise ValueError("Hotkey needs at least one key")
+        with self._lock:
+            self._keys = normalized
+            self._down.clear()
+            self._recording = False
+        log.info("Hotkey set to %s", " + ".join(sorted(normalized)))
 
     def start(self) -> None:
         """Install the global keyboard hook."""
-        if self._hooked:
+        if self._hook is not None:
             return
-
-        keyboard.hook(self._on_key_event, suppress=False)
-        self._hooked = True
-        log.info("Hotkey monitor started (Ctrl + Left Win)")
+        self._hook = keyboard.hook(self._on_key_event, suppress=False)
+        log.info("Hotkey monitor started")
 
     def stop(self) -> None:
         """Remove the global keyboard hook."""
-        if not self._hooked:
+        if self._hook is None:
             return
         try:
-            keyboard.unhook_all()
+            keyboard.unhook(self._hook)
         except Exception:
             pass
-        self._hooked = False
+        self._hook = None
         log.info("Hotkey monitor stopped")
 
     def _on_key_event(self, event: keyboard.KeyboardEvent) -> None:
-        name = event.name
-        if name not in (_CTRL, _LEFT_WIN):
+        name = normalize(event.name or "")
+        if name not in self._keys:
             return
 
-        log.debug("Key event: %s %s", event.event_type, name)
-
+        start = stop = False
         with self._lock:
             if event.event_type == keyboard.KEY_DOWN:
-                if name == _CTRL:
-                    self._ctrl_down = True
-                elif name == _LEFT_WIN:
-                    self._win_down = True
-
-                # Both keys now held — start recording
-                if self._ctrl_down and self._win_down and not self._recording:
-                    self._recording = True
-                    log.info("Hotkey pressed — starting recording")
-                    threading.Thread(
-                        target=self._on_start, daemon=True
-                    ).start()
-
+                self._down.add(name)
+                if self._down >= self._keys and not self._recording:
+                    self._recording = start = True
             elif event.event_type == keyboard.KEY_UP:
-                if name == _CTRL:
-                    self._ctrl_down = False
-                elif name == _LEFT_WIN:
-                    self._win_down = False
-
-                # Either key released while recording — stop
+                self._down.discard(name)
                 if self._recording:
                     self._recording = False
-                    log.info("Hotkey released — stopping recording")
-                    threading.Thread(
-                        target=self._on_stop, daemon=True
-                    ).start()
+                    stop = True
+
+        if start:
+            if any("windows" in k for k in self._keys):
+                _mask_start_menu()
+            log.debug("Hotkey pressed, starting recording")
+            threading.Thread(target=self._on_start, daemon=True).start()
+        elif stop:
+            log.debug("Hotkey released, stopping recording")
+            threading.Thread(target=self._on_stop, daemon=True).start()
