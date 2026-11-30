@@ -8,7 +8,7 @@ Created by Sam VanMeter. StrataBlue also publishes it as **VoiceScribe by Strata
 
 ## Install
 
-1. [Download the installer](https://github.com/samvanme/voicescribewindows/releases/latest/download/VoiceScribe-Setup.exe) (always the newest version) and run it. You can also open the [latest release](https://github.com/samvanme/voicescribewindows/releases/latest) and pick `VoiceScribe-Setup-<version>.exe` under **Assets**. No admin rights or Python needed. (The green **Code → Download ZIP** button and the release's "Source code" files are the source, not the app; see [Run from source](#run-from-source).)
+1. Open the [latest release](https://github.com/samvanme/voicescribewindows/releases/latest), download `VoiceScribe-Setup-<version>.exe` under **Assets**, and run it. No admin rights or Python needed. (The green **Code → Download ZIP** button and the release's "Source code" files are the source, not the app; see [Run from source](#run-from-source).)
 2. VoiceScribe starts in the system tray (bottom-right of the taskbar; click `^` if you don't see it).
 3. The first start downloads the speech model (~670 MB) with a progress bar near the bottom of the screen. This is the only time it goes online.
 
@@ -109,7 +109,7 @@ git tag v1.1.0
 git push origin v1.1.0
 ```
 
-The `Release` GitHub Actions workflow builds the installer on Windows and attaches it to a GitHub Release for that tag, as `VoiceScribe-Setup-<version>.exe` and as `VoiceScribe-Setup.exe` (so `releases/latest/download/VoiceScribe-Setup.exe` always gets the newest). It fails if the tag doesn't match `APP_VERSION`. The repository variable `VOICESCRIBE_EDITION` picks the edition (default: `default`).
+The `Release` GitHub Actions workflow builds the installer on Windows and attaches it to a GitHub Release for that tag as `VoiceScribe-Setup-<version>.exe`. It fails if the tag doesn't match `APP_VERSION`. The repository variable `VOICESCRIBE_EDITION` picks the edition (default: `default`).
 
 ### Forks that follow this repo
 
