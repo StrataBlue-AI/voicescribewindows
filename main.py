@@ -5,16 +5,25 @@ Runs as a system-tray application. Nothing leaves the machine.
 """
 
 import os
+import sys
+
+# The windowed exe (and pythonw) has no console: sys.stdout/stderr are None,
+# and any library that prints (tqdm progress bars, warnings) would crash.
+if sys.stdout is None:
+    sys.stdout = open(os.devnull, "w", encoding="utf-8")
+_HAS_CONSOLE = sys.stderr is not None
+if sys.stderr is None:
+    sys.stderr = open(os.devnull, "w", encoding="utf-8")
 
 # Offline by default: set before anything imports huggingface_hub. The only
 # network use is an explicit model download (see transcriber.download_model).
 os.environ.setdefault("HF_HUB_OFFLINE", "1")
 os.environ["HF_HUB_DISABLE_TELEMETRY"] = "1"
+os.environ["HF_HUB_DISABLE_PROGRESS_BARS"] = "1"  # the app shows its own
 os.environ["DO_NOT_TRACK"] = "1"
 
 import logging  # noqa: E402
 import logging.handlers  # noqa: E402
-import sys  # noqa: E402
 import threading  # noqa: E402
 
 import winsys  # noqa: E402
@@ -41,7 +50,7 @@ def _setup_logging() -> None:
         logging.handlers.RotatingFileHandler(
             get_app_dir() / "voicescribe.log", maxBytes=512_000, backupCount=1, encoding="utf-8")
     ]
-    if sys.stderr is not None:  # None under pythonw / the windowed exe
+    if _HAS_CONSOLE:  # no console under pythonw / the windowed exe
         handlers.append(logging.StreamHandler())
     logging.basicConfig(
         level=logging.INFO,
