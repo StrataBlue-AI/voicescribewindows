@@ -10,10 +10,9 @@
 # (Settings -> Secrets and variables -> Actions -> Variables). Unset means
 # "default". A fork sets it to e.g. "stratablue" to build editions\stratablue.json.
 #
-# Each release gets the installer twice: VoiceScribe-Setup-<version>.exe and
-# VoiceScribe-Setup.exe. The second name never changes, so this link always
-# downloads the newest version:
-#   https://github.com/<owner>/<repo>/releases/latest/download/VoiceScribe-Setup.exe
+# Each release gets one installer, VoiceScribe-Setup-<version>.exe. This page
+# always shows the newest one:
+#   https://github.com/<owner>/<repo>/releases/latest
 
 name: Release
 
@@ -67,7 +66,6 @@ jobs:
             Write-Error "$setup was not built"
             exit 1
           }
-          Copy-Item $setup dist\VoiceScribe-Setup.exe
 
       - name: Publish release
         env:
@@ -82,6 +80,6 @@ jobs:
 
           VoiceScribe is created by Sam VanMeter: https://github.com/samvanme/voicescribewindows
           "@
-          gh release create "$env:GITHUB_REF_NAME" "dist\VoiceScribe-Setup-$version.exe" dist\VoiceScribe-Setup.exe `
+          gh release create "$env:GITHUB_REF_NAME" "dist\VoiceScribe-Setup-$version.exe" `
             --repo "$env:GITHUB_REPOSITORY" --title "$appName $version" --notes $notes --verify-tag
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
