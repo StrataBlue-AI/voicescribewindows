@@ -1,19 +1,36 @@
-"""Tray icons drawn at runtime, one colour per app state.
+"""Tray and window icons drawn at runtime, one colour per app state.
 
-A hexagon (the StrataBlue motif) holding a microphone, in brand colours.
+The VoiceScribe mark from the brand kit (brand/svg/icon.svg): white sound bars
+and a text cursor on a rounded square. Ready uses brand blue; the other states
+only recolour the square, never the bars (a brand-kit rule). Colours are the
+interface tokens from theme.py, the same ones the kit is built from.
+
+The exe, installer and shortcut icon is brand/windows/voicescribe.ico, copied
+into the build by build.ps1.
 """
-
-import math
 
 from PIL import Image, ImageDraw
 
+import theme
+
 STATE_COLORS = {
-    "loading": (109, 110, 113),     # brand-steel: model loading / downloading
-    "idle": (19, 91, 176),          # brand-blue: ready
-    "recording": (230, 68, 58),     # danger: listening
-    "transcribing": (38, 182, 224),  # brand-cyan: working
-    "error": (120, 40, 40),         # dark red: something failed
+    "loading": theme.rgb(theme.STEEL),       # model loading / downloading
+    "idle": theme.rgb(theme.BLUE),           # ready
+    "recording": theme.rgb(theme.DANGER),    # listening
+    "transcribing": theme.rgb(theme.CYAN),   # working
+    "error": (120, 40, 40),                  # dark red: something failed
 }
+
+# Geometry from brand/svg/icon.svg, on its 1024 x 1024 canvas.
+_CORNER = 230
+_BARS = [  # (x, y, width, height, corner radius)
+    (196, 402, 84, 220, 42),
+    (340, 292, 84, 440, 42),
+    (484, 362, 84, 300, 42),
+    (686, 264, 84, 496, 0),    # cursor stem
+    (628, 232, 200, 64, 32),   # cursor top cap
+    (628, 728, 200, 64, 32),   # cursor bottom cap
+]
 
 _SS = 4  # draw big, then downsample for smooth edges
 
@@ -21,24 +38,11 @@ _SS = 4  # draw big, then downsample for smooth edges
 def make_icon(state: str = "idle", size: int = 64) -> Image.Image:
     color = STATE_COLORS.get(state, STATE_COLORS["idle"])
     big = size * _SS
-    scale = big / 64
+    k = big / 1024
     img = Image.new("RGBA", (big, big), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    s = lambda *v: [round(x * scale) for x in v]  # noqa: E731
-    c, r = big / 2, 31.5 * scale
-    hexagon = [(c + r * math.cos(math.radians(60 * i + 30)),
-                c + r * math.sin(math.radians(60 * i + 30))) for i in range(6)]
-    d.polygon(hexagon, fill=(*color, 255))
-    white = (255, 255, 255, 255)
-    w = max(2, round(3.5 * scale))
-    # Microphone: capsule, cradle, stem, base
-    d.rounded_rectangle(s(25, 13, 39, 37), radius=round(7 * scale), fill=white)
-    d.arc(s(18, 22, 46, 45), start=0, end=180, fill=white, width=w)
-    d.line(s(32, 45, 32, 51), fill=white, width=w)
-    d.line(s(25, 51, 39, 51), fill=white, width=w)
+    d.rounded_rectangle((0, 0, big - 1, big - 1), radius=round(_CORNER * k), fill=(*color, 255))
+    for x, y, w, h, r in _BARS:
+        box = (round(x * k), round(y * k), round((x + w) * k) - 1, round((y + h) * k) - 1)
+        d.rounded_rectangle(box, radius=round(r * k), fill=(255, 255, 255, 255))
     return img.resize((size, size), Image.LANCZOS)
-
-
-def save_ico(path: str) -> None:
-    """Write a multi-size .ico for the exe and installer."""
-    make_icon("idle", 256).save(path, sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (256, 256)])
