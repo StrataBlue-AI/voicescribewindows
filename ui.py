@@ -28,7 +28,7 @@ from theme import BG, BORDER, BORDER_SOFT, CYAN, DANGER, FG, FG_2, FG_3, SUCCESS
 
 log = logging.getLogger(__name__)
 
-APP_VERSION = "1.1.0"
+APP_VERSION = "1.1.1"
 
 PRIVACY_TEXT = (
     "Audio stays in memory and is never written to disk. "
