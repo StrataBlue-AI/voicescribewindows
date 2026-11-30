@@ -1,0 +1,69 @@
+# Build the Windows installer and publish it as a GitHub Release.
+#
+# Runs when a version tag is pushed:
+#   git tag v1.1.0
+#   git push origin v1.1.0
+#
+# The tag must match APP_VERSION in ui.py (tag v1.1.0 <-> APP_VERSION = "1.1.0").
+
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check tag matches APP_VERSION
+        id: version
+        run: |
+          $version = (Select-String -Path ui.py -Pattern 'APP_VERSION = "(.+)"').Matches[0].Groups[1].Value
+          $tag = "$env:GITHUB_REF_NAME"
+          if ($tag -ne "v$version") {
+            Write-Error "Tag $tag does not match APP_VERSION $version in ui.py. Use tag v$version, or update APP_VERSION."
+            exit 1
+          }
+          "version=$version" >> $env:GITHUB_OUTPUT
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Inno Setup
+        run: |
+          choco install innosetup --yes --no-progress
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Build exe and installer
+        run: |
+          .\build.ps1
+          $setup = "dist\VoiceScribe-Setup-${{ steps.version.outputs.version }}.exe"
+          if (-not (Test-Path $setup)) {
+            Write-Error "$setup was not built"
+            exit 1
+          }
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $version = "${{ steps.version.outputs.version }}"
+          $setup = "dist\VoiceScribe-Setup-$version.exe"
+          $notes = @"
+          Download **VoiceScribe-Setup-$version.exe** below and run it. No admin rights or Python needed.
+
+          The installer isn't code-signed yet, so Windows SmartScreen may say "Windows protected your PC". Click **More info → Run anyway**.
+          "@
+          gh release create "$env:GITHUB_REF_NAME" $setup --title "VoiceScribe $version" --notes $notes --verify-tag
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

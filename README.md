@@ -6,7 +6,7 @@ Everything runs on your PC. Audio stays in memory and is never written to disk, 
 
 ## Install
 
-1. Download `VoiceScribe-Setup-<version>.exe` from Releases and run it. No admin rights or Python needed.
+1. Open the [latest release](https://github.com/samvanme/voicescribewindows/releases/latest), download `VoiceScribe-Setup-<version>.exe` under **Assets**, and run it. No admin rights or Python needed. (The green **Code → Download ZIP** button and the release's "Source code" files are the source, not the app; see [Run from source](#run-from-source).)
 2. VoiceScribe starts in the system tray (bottom-right of the taskbar; click `^` if you don't see it).
 3. The first start downloads the speech model (~670 MB) with a progress bar near the bottom of the screen. This is the only time it goes online.
 
@@ -16,7 +16,7 @@ Options in the installer: start with Windows, desktop shortcut. Uninstall from *
 
 ## Usage
 
-**Hold Ctrl + Win**, speak, release. A small pill at the bottom of the screen shows a live mic level while you talk, then "Transcribing...". The tray icon changes colour too: blue ready, red recording, amber transcribing, grey loading.
+**Hold Ctrl + Win**, speak, release. A small pill at the bottom of the screen shows a live mic level while you talk, then "Transcribing...". The tray icon changes colour too: blue ready, red recording, cyan transcribing, steel grey loading.
 
 Click the tray icon for **Settings**, or right-click for the menu:
 
@@ -93,6 +93,17 @@ No admin rights needed.
 ```
 
 Produces `dist\VoiceScribe\VoiceScribe.exe` (PyInstaller, one folder) and, if [Inno Setup 6](https://jrsoftware.org/isinfo.php) is installed (`winget install JRSoftware.InnoSetup`), `dist\VoiceScribe-Setup-<version>.exe`. Use `-SkipInstaller` for just the exe folder.
+
+### Publish a release
+
+Bump `APP_VERSION` in `ui.py`, merge to `main`, then push a matching tag:
+
+```powershell
+git tag v1.1.0
+git push origin v1.1.0
+```
+
+The `Release` GitHub Actions workflow builds the installer on Windows and attaches it to a GitHub Release for that tag. It fails if the tag doesn't match `APP_VERSION`.
 
 ## Limitations
 
