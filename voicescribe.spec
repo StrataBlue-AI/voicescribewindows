@@ -8,6 +8,10 @@ datas += collect_data_files("faster_whisper")  # Silero VAD model
 # These read their own version via importlib.metadata at import time.
 for pkg in ("onnx-asr", "faster-whisper", "huggingface_hub", "tqdm"):
     datas += copy_metadata(pkg)
+# Optional brand fonts (Sora / Manrope); theme.py falls back to Segoe UI.
+import os
+if os.path.isdir("fonts"):
+    datas += [("fonts", "fonts")]
 
 hiddenimports = []
 hiddenimports += collect_submodules("onnx_asr")
