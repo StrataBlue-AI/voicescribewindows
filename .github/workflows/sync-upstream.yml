@@ -1,0 +1,58 @@
+# Keep a fork in step with the original repo, then let its Release workflow
+# build each new version as the fork's own edition.
+#
+# Does nothing unless the repo running it opts in, so it stays idle in the
+# original repo. To turn it on in a fork (e.g. StrataBlue's):
+#
+#   1. Settings -> Actions -> General: allow Actions (forks start with them off).
+#   2. Settings -> Secrets and variables -> Actions -> Variables:
+#        UPSTREAM_REPO        = samvanme/voicescribewindows
+#        VOICESCRIBE_EDITION  = stratablue
+#   3. Same page, Secrets: SYNC_TOKEN = a fine-grained personal access token
+#      scoped to the fork only, with Contents: Read and write and
+#      Workflows: Read and write. (GitHub's built-in token can't push changes
+#      to workflow files, and tags it pushes wouldn't start the Release run.)
+#      Fine-grained tokens expire; renew it before then.
+#
+# Each run fast-forwards the fork's main to the original's and copies new
+# version tags. Each new tag starts Release.yml in the fork. Don't commit to the
+# fork's main: put fork-only changes in editions\ upstream instead, or the
+# fast-forward will stop and the run will fail until it's sorted out.
+
+name: Sync from upstream
+
+on:
+  schedule:
+    - cron: "0 9 * * 1"   # Mondays 09:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    if: vars.UPSTREAM_REPO != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.SYNC_TOKEN }}
+
+      - name: Fast-forward main and copy new tags
+        env:
+          UPSTREAM_REPO: ${{ vars.UPSTREAM_REPO }}
+        run: |
+          set -euo pipefail
+          git remote add upstream "https://github.com/${UPSTREAM_REPO}.git"
+          git fetch upstream main --tags
+          git checkout main
+          git merge --ff-only upstream/main
+          git push origin main
+          # Tags the fork doesn't have yet. Each push starts the fork's Release run.
+          new_tags=$(comm -23 <(git tag -l 'v*' | sort) <(git ls-remote --tags origin 'v*' | sed 's#.*refs/tags/##; s#\^{}##' | sort -u))
+          for tag in $new_tags; do
+            echo "New version: $tag"
+            git push origin "refs/tags/$tag"
+          done
+          [ -n "$new_tags" ] || echo "No new versions."

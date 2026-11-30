@@ -6,6 +6,8 @@ import sys
 import winreg
 from pathlib import Path
 
+from edition import APP_NAME
+
 log = logging.getLogger(__name__)
 
 MUTEX_NAME = "Local\\VoiceScribe.SingleInstance"
@@ -29,7 +31,7 @@ def acquire_single_instance() -> bool:
     return ctypes.get_last_error() != ERROR_ALREADY_EXISTS
 
 
-def message_box(text: str, title: str = "VoiceScribe", icon: int = 0x40) -> None:
+def message_box(text: str, title: str = APP_NAME, icon: int = 0x40) -> None:
     ctypes.windll.user32.MessageBoxW(None, text, title, icon)
 
 
