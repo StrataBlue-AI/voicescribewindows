@@ -5,6 +5,15 @@
 #   git push origin v1.1.0
 #
 # The tag must match APP_VERSION in ui.py (tag v1.1.0 <-> APP_VERSION = "1.1.0").
+#
+# Which edition to build comes from the repository variable VOICESCRIBE_EDITION
+# (Settings -> Secrets and variables -> Actions -> Variables). Unset means
+# "default". A fork sets it to e.g. "stratablue" to build editions\stratablue.json.
+#
+# Each release gets the installer twice: VoiceScribe-Setup-<version>.exe and
+# VoiceScribe-Setup.exe. The second name never changes, so this link always
+# downloads the newest version:
+#   https://github.com/<owner>/<repo>/releases/latest/download/VoiceScribe-Setup.exe
 
 name: Release
 
@@ -12,6 +21,9 @@ on:
   push:
     tags:
       - "v*"
+  # Build a tag by hand: Actions -> Release -> Run workflow, and pick the tag
+  # under "Use workflow from" (e.g. a tag a fork got when it was created).
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -22,8 +34,10 @@ jobs:
     defaults:
       run:
         shell: pwsh
+    env:
+      EDITION: ${{ vars.VOICESCRIBE_EDITION || 'default' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Check tag matches APP_VERSION
         id: version
@@ -36,7 +50,7 @@ jobs:
           }
           "version=$version" >> $env:GITHUB_OUTPUT
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
 
@@ -47,23 +61,27 @@ jobs:
 
       - name: Build exe and installer
         run: |
-          .\build.ps1
+          .\build.ps1 -Edition $env:EDITION
           $setup = "dist\VoiceScribe-Setup-${{ steps.version.outputs.version }}.exe"
           if (-not (Test-Path $setup)) {
             Write-Error "$setup was not built"
             exit 1
           }
+          Copy-Item $setup dist\VoiceScribe-Setup.exe
 
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           $version = "${{ steps.version.outputs.version }}"
-          $setup = "dist\VoiceScribe-Setup-$version.exe"
+          $appName = (Get-Content -Raw "editions\$env:EDITION.json" | ConvertFrom-Json).app_name
           $notes = @"
           Download **VoiceScribe-Setup-$version.exe** below and run it. No admin rights or Python needed.
 
           The installer isn't code-signed yet, so Windows SmartScreen may say "Windows protected your PC". Click **More info → Run anyway**.
+
+          VoiceScribe is created by Sam VanMeter: https://github.com/samvanme/voicescribewindows
           "@
-          gh release create "$env:GITHUB_REF_NAME" $setup --title "VoiceScribe $version" --notes $notes --verify-tag
+          gh release create "$env:GITHUB_REF_NAME" "dist\VoiceScribe-Setup-$version.exe" dist\VoiceScribe-Setup.exe `
+            --repo "$env:GITHUB_REPOSITORY" --title "$appName $version" --notes $notes --verify-tag
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

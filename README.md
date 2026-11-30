@@ -4,9 +4,11 @@ Private push-to-talk dictation. Hold a hotkey, speak, release, and the text is t
 
 Everything runs on your PC. Audio stays in memory and is never written to disk, transcripts are kept out of Windows clipboard history and cloud clipboard, and after the speech model is downloaded VoiceScribe makes no network calls at all.
 
+Created by Sam VanMeter. StrataBlue also publishes it as **VoiceScribe by StrataBlue**.
+
 ## Install
 
-1. Open the [latest release](https://github.com/samvanme/voicescribewindows/releases/latest), download `VoiceScribe-Setup-<version>.exe` under **Assets**, and run it. No admin rights or Python needed. (The green **Code → Download ZIP** button and the release's "Source code" files are the source, not the app; see [Run from source](#run-from-source).)
+1. [Download the installer](https://github.com/samvanme/voicescribewindows/releases/latest/download/VoiceScribe-Setup.exe) (always the newest version) and run it. You can also open the [latest release](https://github.com/samvanme/voicescribewindows/releases/latest) and pick `VoiceScribe-Setup-<version>.exe` under **Assets**. No admin rights or Python needed. (The green **Code → Download ZIP** button and the release's "Source code" files are the source, not the app; see [Run from source](#run-from-source).)
 2. VoiceScribe starts in the system tray (bottom-right of the taskbar; click `^` if you don't see it).
 3. The first start downloads the speech model (~670 MB) with a progress bar near the bottom of the screen. This is the only time it goes online.
 
@@ -94,6 +96,10 @@ No admin rights needed.
 
 Produces `dist\VoiceScribe\VoiceScribe.exe` (PyInstaller, one folder) and, if [Inno Setup 6](https://jrsoftware.org/isinfo.php) is installed (`winget install JRSoftware.InnoSetup`), `dist\VoiceScribe-Setup-<version>.exe`. Use `-SkipInstaller` for just the exe folder.
 
+### Editions
+
+`.\build.ps1 -Edition stratablue` builds **VoiceScribe by StrataBlue** from `editions\stratablue.json`; with no `-Edition` it uses `editions\default.json`. An edition sets only the name people see and the publisher. Every edition shares the exe name, install folder, data folder and installer ID, so installing one replaces the other and keeps settings and models.
+
 ### Publish a release
 
 Bump `APP_VERSION` in `ui.py`, merge to `main`, then push a matching tag:
@@ -103,7 +109,11 @@ git tag v1.1.0
 git push origin v1.1.0
 ```
 
-The `Release` GitHub Actions workflow builds the installer on Windows and attaches it to a GitHub Release for that tag. It fails if the tag doesn't match `APP_VERSION`.
+The `Release` GitHub Actions workflow builds the installer on Windows and attaches it to a GitHub Release for that tag, as `VoiceScribe-Setup-<version>.exe` and as `VoiceScribe-Setup.exe` (so `releases/latest/download/VoiceScribe-Setup.exe` always gets the newest). It fails if the tag doesn't match `APP_VERSION`. The repository variable `VOICESCRIBE_EDITION` picks the edition (default: `default`).
+
+### Forks that follow this repo
+
+`.github/workflows/sync-upstream.yml` lets a fork (such as StrataBlue's) pick up each new version automatically and publish its own edition. It's idle unless the fork sets it up; the steps are at the top of that file.
 
 ## Limitations
 
@@ -111,7 +121,9 @@ The `Release` GitHub Actions workflow builds the installer on Windows and attach
 - While an app running as administrator has focus, VoiceScribe (running as a normal user) can't see the hotkey or type into it. This is a Windows security rule. Run VoiceScribe as administrator only if you need to dictate into elevated apps.
 - Only one VoiceScribe runs at a time; launching it again shows a notice.
 
-## Credits
+## License and credits
+
+VoiceScribe is © 2026 Sam VanMeter, released under the [MIT License](LICENSE).
 
 - [Parakeet TDT 0.6B v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) by NVIDIA, CC-BY-4.0, run with [onnx-asr](https://github.com/istupakov/onnx-asr)
 - [Whisper](https://github.com/openai/whisper) by OpenAI (MIT), run with [faster-whisper](https://github.com/SYSTRAN/faster-whisper) (MIT)

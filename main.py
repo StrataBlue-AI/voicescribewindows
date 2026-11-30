@@ -27,6 +27,7 @@ import logging.handlers  # noqa: E402
 import threading  # noqa: E402
 
 import winsys  # noqa: E402
+from edition import APP_NAME  # noqa: E402
 
 winsys.enable_dpi_awareness()
 
@@ -119,7 +120,7 @@ class App:
             return
         try:
             self._icon.icon = make_icon(self._state())
-            self._icon.title = "VoiceScribe: " + self._status_text()[:100]
+            self._icon.title = f"{APP_NAME}: " + self._status_text()[:100]
             self._icon.update_menu()
         except Exception:
             log.debug("Tray refresh failed", exc_info=True)
@@ -137,7 +138,7 @@ class App:
             log.exception("Could not open microphone")
             with self._lock:
                 self._recording = False
-            self.ui.show_error("Microphone", "VoiceScribe couldn't open the microphone. "
+            self.ui.show_error("Microphone", f"{APP_NAME} couldn't open the microphone. "
                                "Check the microphone in Settings and Windows privacy settings.")
             return
         play_start()
@@ -213,7 +214,7 @@ class App:
         except Exception:
             log.exception("Failed to load model %s", model_name)
             self._error = f"Couldn't load {short}. See the log in the data folder."
-            self.ui.show_error("VoiceScribe", self._error + (
+            self.ui.show_error(APP_NAME, self._error + (
                 "\n\nA first-time download needs an internet connection." if downloading else ""))
         finally:
             self._loading = None
@@ -299,12 +300,12 @@ class App:
         icon.stop()
 
     def run(self) -> None:
-        log.info("VoiceScribe starting")
+        log.info("%s starting", APP_NAME)
         self.ui.start()
         self.hotkey_monitor.start()
 
         self._icon = pystray.Icon(
-            "VoiceScribe", make_icon("loading"), "VoiceScribe", menu=self._build_menu())
+            "VoiceScribe", make_icon("loading"), APP_NAME, menu=self._build_menu())
 
         def _setup(icon):
             icon.visible = True
@@ -315,7 +316,7 @@ class App:
 
 def main():
     if not winsys.acquire_single_instance():
-        winsys.message_box("VoiceScribe is already running. Look for its icon in the "
+        winsys.message_box(f"{APP_NAME} is already running. Look for its icon in the "
                            "system tray (click ^ on the taskbar).")
         return
     _setup_logging()
@@ -323,7 +324,7 @@ def main():
         App().run()
     except Exception:
         log.exception("Fatal error")
-        winsys.message_box("VoiceScribe hit an unexpected error and has to close. "
+        winsys.message_box(f"{APP_NAME} hit an unexpected error and has to close. "
                            f"Details are in {get_app_dir() / 'voicescribe.log'}", icon=0x10)
         raise
 
