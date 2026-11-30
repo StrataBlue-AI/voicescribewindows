@@ -22,7 +22,7 @@ $py = ".\.venv\Scripts\python.exe"
 if ($LASTEXITCODE -ne 0) { throw "pip install failed" }
 
 New-Item -ItemType Directory -Force build | Out-Null
-& $py -c "import icons; icons.save_ico('build/voicescribe.ico')"
+Copy-Item brand\windows\voicescribe.ico build\voicescribe.ico -Force
 
 $v = $version.Split('.') + @('0', '0', '0')
 @"
