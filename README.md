@@ -12,7 +12,7 @@ Created by Sam VanMeter. StrataBlue also publishes it as **VoiceScribe by Strata
 
 ### Windows
 
-1. Open the [latest release](https://github.com/samvanme/voicescribewindows/releases/latest), download `VoiceScribe-Setup-<version>.exe` under **Assets**, and run it. No admin rights or Python needed. (The green **Code → Download ZIP** button and the release's "Source code" files are the source, not the app; see [Run from source](#run-from-source).)
+1. Open the [latest release](https://github.com/samvanme/voicescribe-desktop/releases/latest), download `VoiceScribe-Setup-<version>.exe` under **Assets**, and run it. No admin rights or Python needed. (The green **Code → Download ZIP** button and the release's "Source code" files are the source, not the app; see [Run from source](#run-from-source).)
 2. VoiceScribe starts in the system tray (bottom-right of the taskbar; click `^` if you don't see it).
 3. The first start downloads the speech model (~670 MB) with a progress bar near the bottom of the screen. This is the only time it goes online.
 
@@ -24,7 +24,7 @@ Options in the installer: start with Windows, desktop shortcut. Uninstall from *
 
 Needs macOS 14 (Sonoma) or later.
 
-1. Download the DMG for your Mac from the newest **VoiceScribe for Mac** release on the [Releases](https://github.com/samvanme/voicescribewindows/releases) page (tags starting `mac-v`; "Latest" is the Windows app): `-silicon.dmg` for M1 and later, `-intel.dmg` for Intel Macs.
+1. Download the DMG for your Mac from the newest **VoiceScribe for Mac** release on the [Releases](https://github.com/samvanme/voicescribe-desktop/releases) page (tags starting `mac-v`; "Latest" is the Windows app): `-silicon.dmg` for M1 and later, `-intel.dmg` for Intel Macs.
 2. Open it and drag **VoiceScribe** to Applications.
 3. Launch it. A setup window walks through the microphone, accessibility and input monitoring permissions and downloads the speech model.
 4. **Hold Fn**, speak, release.

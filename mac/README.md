@@ -8,7 +8,7 @@ This is the macOS sibling of the Windows app at the root of this repo. It starte
 
 ## Install
 
-1. Download the DMG for your Mac from the newest **VoiceScribe for Mac** release on the [Releases](https://github.com/samvanme/voicescribewindows/releases) page (tags starting `mac-v`; "Latest" is the Windows app):
+1. Download the DMG for your Mac from the newest **VoiceScribe for Mac** release on the [Releases](https://github.com/samvanme/voicescribe-desktop/releases) page (tags starting `mac-v`; "Latest" is the Windows app):
    - `VoiceScribe-<version>-silicon.dmg` for M1 and later
    - `VoiceScribe-<version>-intel.dmg` for Intel Macs
 2. Open it and drag **VoiceScribe** to Applications.

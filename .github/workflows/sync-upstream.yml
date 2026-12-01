@@ -6,7 +6,7 @@
 #
 #   1. Settings -> Actions -> General: allow Actions (forks start with them off).
 #   2. Settings -> Secrets and variables -> Actions -> Variables:
-#        UPSTREAM_REPO        = samvanme/voicescribewindows
+#        UPSTREAM_REPO        = samvanme/voicescribe-desktop
 #        VOICESCRIBE_EDITION  = stratablue
 #   3. Same page, Secrets: SYNC_TOKEN = a fine-grained personal access token
 #      scoped to the fork only, with Contents: Read and write and

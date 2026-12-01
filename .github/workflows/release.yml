@@ -80,7 +80,7 @@ jobs:
           "@
           # The creator credit goes only on the default edition's releases.
           if ($env:EDITION -eq 'default') {
-            $notes += "`n`nVoiceScribe is created by Sam VanMeter: https://github.com/samvanme/voicescribewindows"
+            $notes += "`n`nVoiceScribe is created by Sam VanMeter: https://github.com/samvanme/voicescribe-desktop"
           }
           gh release create "$env:GITHUB_REF_NAME" "dist\VoiceScribe-Setup-$version.exe" `
             --repo "$env:GITHUB_REPOSITORY" --title "$appName $version" --notes $notes --verify-tag
