@@ -1,18 +1,35 @@
-# VoiceScribe for Windows
+# VoiceScribe
 
-Private push-to-talk dictation. Hold a hotkey, speak, release, and the text is typed wherever your cursor is.
+Private push-to-talk dictation for **Windows** and **Mac**. Hold a hotkey, speak, release, and the text is typed wherever your cursor is.
 
-Everything runs on your PC. Audio stays in memory and is never written to disk, transcripts are kept out of Windows clipboard history and cloud clipboard, and after the speech model is downloaded VoiceScribe makes no network calls at all.
+Everything runs on your computer. Audio stays in memory and is never written to disk, and after the speech model is downloaded VoiceScribe makes no network calls at all.
+
+This page covers the Windows app. The Mac app lives in [`mac/`](mac/) and has its own [README](mac/README.md).
 
 ## Install
 
-1. Download `VoiceScribe-Setup-<version>.exe` from Releases and run it. No admin rights or Python needed.
+### Windows
+
+1. Download `VoiceScribe-Setup-<version>.exe` from [Releases](https://github.com/samvanme/voicescribewindows/releases) (tags starting `v`) and run it. No admin rights or Python needed.
 2. VoiceScribe starts in the system tray (bottom-right of the taskbar; click `^` if you don't see it).
 3. The first start downloads the speech model (~670 MB) with a progress bar near the bottom of the screen. This is the only time it goes online.
 
 Options in the installer: start with Windows, desktop shortcut. Uninstall from **Settings → Apps**; it asks whether to delete downloaded models too.
 
 > The installer isn't code-signed yet, so Windows SmartScreen may say "Windows protected your PC". Click **More info → Run anyway**.
+
+### Mac
+
+Needs macOS 14 (Sonoma) or later.
+
+1. Download the DMG for your Mac from [Releases](https://github.com/samvanme/voicescribewindows/releases) (tags starting `mac-v`): `-silicon.dmg` for M1 and later, `-intel.dmg` for Intel Macs.
+2. Open it and drag **VoiceScribe** to Applications.
+3. Launch it. A setup window walks through the microphone, accessibility and input monitoring permissions and downloads the speech model.
+4. **Hold Fn**, speak, release.
+
+> Mac builds aren't signed yet: the first time, right-click the app, choose **Open**, then **Open** again.
+
+See the [Mac README](mac/README.md) for models, settings, building from source and how Mac releases are made.
 
 ## Usage
 
@@ -96,7 +113,7 @@ Produces `dist\VoiceScribe\VoiceScribe.exe` (PyInstaller, one folder) and, if [I
 
 ## Limitations
 
-- Windows only.
+- This app is Windows only; the Mac app is a separate Swift app in [`mac/`](mac/).
 - While an app running as administrator has focus, VoiceScribe (running as a normal user) can't see the hotkey or type into it. This is a Windows security rule. Run VoiceScribe as administrator only if you need to dictate into elevated apps.
 - Only one VoiceScribe runs at a time; launching it again shows a notice.
 
