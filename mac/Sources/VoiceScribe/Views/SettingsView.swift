@@ -271,7 +271,7 @@ struct SettingsView: View {
     }
 
     private func resetAndRestartOnboarding() {
-        let bundleId = Bundle.main.bundleIdentifier ?? "com.voicescribe.app"
+        let bundleId = Bundle.main.bundleIdentifier ?? "com.voicescribe.stratablue"
 
         UserDefaults.standard.removeObject(forKey: "hasCompletedOnboarding")
         UserDefaults.standard.removeObject(forKey: "inputMonitoringRequested")
