@@ -58,9 +58,8 @@ cp "$BINARY_PATH" "$MACOS/"
 cp "Resources/Info.plist" "$CONTENTS/"
 cp "Resources/VoiceScribe.entitlements" "$RESOURCES/"
 
-if [ -f "Resources/AppIcon.icns" ]; then
-    cp "Resources/AppIcon.icns" "$RESOURCES/"
-fi
+# App icon from the shared brand kit (brand/tools/build_kit.py)
+cp ../brand/macos/AppIcon.icns "$RESOURCES/"
 
 # Brand fonts (Sora, Manrope) from the shared brand kit; see Theme.swift
 mkdir -p "$RESOURCES/Fonts"

@@ -21,7 +21,7 @@ from fontTools.pens.svgPathPen import SVGPathPen
 from fontTools.pens.transformPen import TransformPen
 from fontTools.ttLib import TTFont
 from fontTools.varLib import instancer
-from PIL import Image
+from PIL import Image, ImageFilter
 
 KIT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(KIT.parent))
@@ -267,6 +267,31 @@ def save_ico(rel: str, sizes: list[int]) -> None:
     imgs[-1].save(KIT / rel, format="ICO", sizes=[(s, s) for s in sizes], append_images=imgs[:-1])
 
 
+def macos_icon() -> Image.Image:
+    """The icon on Apple's macOS app icon grid.
+
+    macOS icons aren't full-bleed: the rounded square is 824px inside a 1024px
+    canvas (100px margin) with a soft drop shadow, so it sits at the same size
+    as other Dock icons. Our corner radius (230/1024) is already Apple's 22.4%.
+    """
+    body, margin = 824, 100
+    shape = render(svg(ICON, ICON, icon_shapes(margin, margin, body)), ICON, ICON)
+    shadow = Image.new("RGBA", (ICON, ICON), (0, 0, 0, 0))
+    shadow.putalpha(shape.getchannel("A").point(lambda a: round(a * 0.30)))
+    shifted = Image.new("RGBA", (ICON, ICON), (0, 0, 0, 0))
+    shifted.alpha_composite(shadow, (0, 12))
+    out = shifted.filter(ImageFilter.GaussianBlur(14))
+    out.alpha_composite(shape)
+    return out
+
+
+def build_macos() -> None:
+    """macos/AppIcon.icns for the Mac app (mac/ copies it into the bundle)."""
+    img = macos_icon()
+    save(img, "macos/AppIcon-1024.png")
+    img.save(KIT / "macos" / "AppIcon.icns", format="ICNS")
+
+
 def size_of(rel: str) -> tuple[int, int]:
     with Image.open(KIT / rel) as im:
         return im.size
@@ -306,6 +331,7 @@ def main() -> None:
     on_white.alpha_composite(icon_png(512))
     save(on_white, "directories/icon-512-white-bg.png", True)
     save(icon_png(300), "store-listing/store-tile-icon-300.png")
+    build_macos()
 
     # Social and directory banners
     for name, (w, h) in {"og-image": (1200, 630), "github-social": (1280, 640),

@@ -104,7 +104,8 @@ jobs:
           cp ".build/${{ matrix.arch }}-apple-macosx/release/$APP_NAME" "$APP_BUNDLE/Contents/MacOS/"
           cp Resources/Info.plist "$APP_BUNDLE/Contents/"
           cp Resources/VoiceScribe.entitlements "$APP_BUNDLE/Contents/Resources/"
-          [ -f Resources/AppIcon.icns ] && cp Resources/AppIcon.icns "$APP_BUNDLE/Contents/Resources/"
+          # App icon and brand fonts come from the shared brand kit (brand/tools/build_kit.py)
+          cp ../brand/macos/AppIcon.icns "$APP_BUNDLE/Contents/Resources/"
           # Brand fonts (Sora, Manrope) from the shared brand kit; see Theme.swift
           mkdir -p "$APP_BUNDLE/Contents/Resources/Fonts"
           cp ../brand/fonts/*.ttf "$APP_BUNDLE/Contents/Resources/Fonts/"

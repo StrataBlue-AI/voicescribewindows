@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 @main
@@ -10,7 +11,7 @@ struct VoiceScribeApp: App {
         MenuBarExtra {
             MenuBarView(appState: appState)
         } label: {
-            Label("VoiceScribe", systemImage: menuBarIcon)
+            Image(nsImage: menuBarIcon)
         }
         .menuBarExtraStyle(.window)
 
@@ -26,7 +27,7 @@ struct VoiceScribeApp: App {
         .windowResizability(.contentSize)
     }
 
-    private var menuBarIcon: String {
+    private var menuBarIcon: NSImage {
         // Check if we need to show onboarding or settings
         if appState.showOnboarding {
             DispatchQueue.main.async {
@@ -41,15 +42,7 @@ struct VoiceScribeApp: App {
             }
         }
 
-        switch appState.state {
-        case .idle:
-            return "mic.fill"
-        case .recording:
-            return "mic.badge.plus"
-        case .processing:
-            return "ellipsis.circle"
-        case .error:
-            return "mic.slash"
-        }
+        return MenuBarIcon.image(for: appState.state,
+                                 modelReady: appState.transcriptionEngine.isModelLoaded)
     }
 }
