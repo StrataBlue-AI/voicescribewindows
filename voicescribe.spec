@@ -12,6 +12,9 @@ for pkg in ("onnx-asr", "faster-whisper", "huggingface_hub", "tqdm"):
 import os
 if os.path.isdir("fonts"):
     datas += [("fonts", "fonts")]
+# Which edition this is (name, publisher). build.ps1 writes it; edition.py reads it.
+if os.path.isfile("build/edition.json"):
+    datas += [("build/edition.json", ".")]
 
 hiddenimports = []
 hiddenimports += collect_submodules("onnx_asr")

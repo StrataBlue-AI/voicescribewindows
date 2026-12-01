@@ -215,6 +215,8 @@ jobs:
           name: VoiceScribe for Mac v${{ steps.version.outputs.version }}
           draft: false
           prerelease: false
+          # Keep the Windows release as "Latest": the README links /releases/latest for the installer
+          make_latest: false
           generate_release_notes: true
           files: |
             ${{ env.APP_NAME }}-*-silicon.dmg

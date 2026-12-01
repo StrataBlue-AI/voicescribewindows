@@ -6,11 +6,13 @@ Everything runs on your computer. Audio stays in memory and is never written to 
 
 This page covers the Windows app. The Mac app lives in [`mac/`](mac/) and has its own [README](mac/README.md).
 
+Created by Sam VanMeter. StrataBlue also publishes it as **VoiceScribe by StrataBlue**.
+
 ## Install
 
 ### Windows
 
-1. Download `VoiceScribe-Setup-<version>.exe` from [Releases](https://github.com/samvanme/voicescribewindows/releases) (tags starting `v`) and run it. No admin rights or Python needed.
+1. Open the [latest release](https://github.com/samvanme/voicescribewindows/releases/latest), download `VoiceScribe-Setup-<version>.exe` under **Assets**, and run it. No admin rights or Python needed. (The green **Code → Download ZIP** button and the release's "Source code" files are the source, not the app; see [Run from source](#run-from-source).)
 2. VoiceScribe starts in the system tray (bottom-right of the taskbar; click `^` if you don't see it).
 3. The first start downloads the speech model (~670 MB) with a progress bar near the bottom of the screen. This is the only time it goes online.
 
@@ -22,7 +24,7 @@ Options in the installer: start with Windows, desktop shortcut. Uninstall from *
 
 Needs macOS 14 (Sonoma) or later.
 
-1. Download the DMG for your Mac from [Releases](https://github.com/samvanme/voicescribewindows/releases) (tags starting `mac-v`): `-silicon.dmg` for M1 and later, `-intel.dmg` for Intel Macs.
+1. Download the DMG for your Mac from the newest **VoiceScribe for Mac** release on the [Releases](https://github.com/samvanme/voicescribewindows/releases) page (tags starting `mac-v`; "Latest" is the Windows app): `-silicon.dmg` for M1 and later, `-intel.dmg` for Intel Macs.
 2. Open it and drag **VoiceScribe** to Applications.
 3. Launch it. A setup window walks through the microphone, accessibility and input monitoring permissions and downloads the speech model.
 4. **Hold Fn**, speak, release.
@@ -33,7 +35,7 @@ See the [Mac README](mac/README.md) for models, settings, building from source a
 
 ## Usage
 
-**Hold Ctrl + Win**, speak, release. A small pill at the bottom of the screen shows a live mic level while you talk, then "Transcribing...". The tray icon changes colour too: blue ready, red recording, amber transcribing, grey loading.
+**Hold Ctrl + Win**, speak, release. A small pill at the bottom of the screen shows a live mic level while you talk, then "Transcribing...". The tray icon changes colour too: blue ready, red recording, cyan transcribing, steel grey loading.
 
 Click the tray icon for **Settings**, or right-click for the menu:
 
@@ -111,13 +113,34 @@ No admin rights needed.
 
 Produces `dist\VoiceScribe\VoiceScribe.exe` (PyInstaller, one folder) and, if [Inno Setup 6](https://jrsoftware.org/isinfo.php) is installed (`winget install JRSoftware.InnoSetup`), `dist\VoiceScribe-Setup-<version>.exe`. Use `-SkipInstaller` for just the exe folder.
 
+### Editions
+
+`.\build.ps1 -Edition stratablue` builds **VoiceScribe by StrataBlue** from `editions\stratablue.json`; with no `-Edition` it uses `editions\default.json`. An edition sets only the name people see and the publisher. Every edition shares the exe name, install folder, data folder and installer ID, so installing one replaces the other and keeps settings and models.
+
+### Publish a release
+
+Bump `APP_VERSION` in `ui.py`, merge to `main`, then push a matching tag:
+
+```powershell
+git tag v1.1.0
+git push origin v1.1.0
+```
+
+The `Release` GitHub Actions workflow builds the installer on Windows and attaches it to a GitHub Release for that tag as `VoiceScribe-Setup-<version>.exe`. It fails if the tag doesn't match `APP_VERSION`. The repository variable `VOICESCRIBE_EDITION` picks the edition (default: `default`).
+
+### Forks that follow this repo
+
+`.github/workflows/sync-upstream.yml` lets a fork (such as StrataBlue's) pick up each new version automatically and publish its own edition. It's idle unless the fork sets it up; the steps are at the top of that file.
+
 ## Limitations
 
 - This app is Windows only; the Mac app is a separate Swift app in [`mac/`](mac/).
 - While an app running as administrator has focus, VoiceScribe (running as a normal user) can't see the hotkey or type into it. This is a Windows security rule. Run VoiceScribe as administrator only if you need to dictate into elevated apps.
 - Only one VoiceScribe runs at a time; launching it again shows a notice.
 
-## Credits
+## License and credits
+
+VoiceScribe is © 2026 Sam VanMeter, released under the [MIT License](LICENSE).
 
 - [Parakeet TDT 0.6B v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) by NVIDIA, CC-BY-4.0, run with [onnx-asr](https://github.com/istupakov/onnx-asr)
 - [Whisper](https://github.com/openai/whisper) by OpenAI (MIT), run with [faster-whisper](https://github.com/SYSTRAN/faster-whisper) (MIT)

@@ -21,18 +21,19 @@ from typing import Callable
 from PIL import Image, ImageDraw, ImageTk
 
 from config import AVAILABLE_MODELS, get_app_dir, get_model_info
+from edition import APP_NAME, AUTHOR, PUBLISHER
 import hotkey
 import theme
 from theme import BG, BORDER, BORDER_SOFT, CYAN, DANGER, FG, FG_2, FG_3, SUCCESS, SURFACE, WARN
 
 log = logging.getLogger(__name__)
 
-APP_VERSION = "1.1.0"
+APP_VERSION = "1.1.1"
 
 PRIVACY_TEXT = (
     "Audio stays in memory and is never written to disk. "
     "Transcripts are typed straight into your app and kept out of clipboard "
-    "history. After a model is downloaded, VoiceScribe makes no network calls."
+    f"history. After a model is downloaded, {APP_NAME} makes no network calls."
 )
 
 ATTRIBUTION_TEXT = (
@@ -294,7 +295,7 @@ class UI:
         theme.load_bundled_fonts()
         self._root = tk.Tk()
         self._root.withdraw()
-        self._root.title("VoiceScribe")
+        self._root.title(APP_NAME)
         self.scale = max(self._root.winfo_fpixels("1i") / 96.0, 1.0)
         try:
             self.fonts = theme.install(self._root)
@@ -429,7 +430,7 @@ class UI:
         frm.pack(fill="both", expand=True)
         color = {"error": DANGER, "warn": WARN}.get(tone, CYAN)
         self._label(frm, self._tracked({"error": "Something went wrong",
-                                         "warn": "Heads up"}.get(tone, "VoiceScribe")),
+                                         "warn": "Heads up"}.get(tone, APP_NAME)),
                     self.fonts.eyebrow, color).pack(anchor="w")
         self._label(frm, title, self.fonts.heading).pack(anchor="w", pady=(p(6), p(6)))
         self._label(frm, message, self.fonts.body, FG_2, wraplength=p(380),
@@ -464,7 +465,7 @@ class UI:
             self._about.focus_force()
             return
         f, p = self.fonts, self._px
-        win = self._about = self._window("About VoiceScribe")
+        win = self._about = self._window(f"About {APP_NAME}")
         frm = tk.Frame(win, bg=BG, padx=p(28), pady=p(24))
         frm.pack(fill="both", expand=True)
         frm.columnconfigure(1, weight=1)
@@ -502,8 +503,14 @@ class UI:
         self._label(frm, ATTRIBUTION_TEXT, f.body, FG_2, wraplength=p(440), justify="left").grid(
             row=7, column=0, columnspan=2, sticky="w")
 
+        credit = f"Created by {AUTHOR}."
+        if PUBLISHER != AUTHOR:
+            credit += f" Published by {PUBLISHER}."
+        self._label(frm, credit, f.caption, FG_3).grid(
+            row=8, column=0, columnspan=2, sticky="w", pady=(p(18), 0))
+
         foot = tk.Frame(frm, bg=BG)
-        foot.grid(row=8, column=0, columnspan=2, sticky="ew", pady=(p(26), 0))
+        foot.grid(row=9, column=0, columnspan=2, sticky="ew", pady=(p(20), 0))
         self._button(foot, "Close", win.destroy, primary=True).pack(side="right")
         self._button(foot, "Open Data Folder",
                      lambda: os.startfile(get_app_dir())).pack(side="right", padx=(0, p(8)))
@@ -521,7 +528,7 @@ class UI:
             self._settings.focus_force()
             return
         f, p = self.fonts, self._px
-        win = self._settings = self._window("VoiceScribe Settings")
+        win = self._settings = self._window(f"{APP_NAME} Settings")
         frm = tk.Frame(win, bg=BG, padx=p(28), pady=p(24))
         frm.pack(fill="both", expand=True)
         frm.columnconfigure(1, weight=1)
@@ -607,7 +614,7 @@ class UI:
         toggles.grid(row=row, column=0, columnspan=2, sticky="w")
         ttk.Checkbutton(toggles, text="Show the recording overlay", variable=overlay_var,
                         style="Switch.TCheckbutton", cursor="hand2").pack(anchor="w")
-        ttk.Checkbutton(toggles, text="Start VoiceScribe when I sign in to Windows",
+        ttk.Checkbutton(toggles, text=f"Start {APP_NAME} when I sign in to Windows",
                         variable=startup_var, style="Switch.TCheckbutton",
                         cursor="hand2").pack(anchor="w", pady=(p(6), 0))
         row += 1
@@ -632,7 +639,7 @@ class UI:
                 if not self._dialog(
                         win, "Download model",
                         f"{info['label']} needs a one-time {info['size_mb']} MB download. "
-                        "This is the only time VoiceScribe goes online.",
+                        f"This is the only time {APP_NAME} goes online.",
                         ok="Download", cancel="Cancel", tone="warn"):
                     return
             win.destroy()
