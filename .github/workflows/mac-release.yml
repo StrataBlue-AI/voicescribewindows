@@ -19,9 +19,9 @@ on:
   push:
     branches: ['**']
     tags: ['mac-v*']
-    paths: ['mac/**', '.github/workflows/mac-release.yml']
+    paths: ['mac/**', 'brand/fonts/**', 'brand/macos/**', '.github/workflows/mac-release.yml']
   pull_request:
-    paths: ['mac/**', '.github/workflows/mac-release.yml']
+    paths: ['mac/**', 'brand/fonts/**', 'brand/macos/**', '.github/workflows/mac-release.yml']
   workflow_dispatch:
     inputs:
       version:
