@@ -3,3 +3,7 @@ __pycache__/
 *.pyc
 build/
 dist/
+
+# macOS app (mac/)
+*.dmg
+.DS_Store
