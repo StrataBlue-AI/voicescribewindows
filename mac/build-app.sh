@@ -62,6 +62,10 @@ if [ -f "Resources/AppIcon.icns" ]; then
     cp "Resources/AppIcon.icns" "$RESOURCES/"
 fi
 
+# Brand fonts (Sora, Manrope) from the shared brand kit; see Theme.swift
+mkdir -p "$RESOURCES/Fonts"
+cp ../brand/fonts/*.ttf "$RESOURCES/Fonts/" 2>/dev/null || echo "  (brand fonts not found; using system font)"
+
 echo "Code signing app bundle..."
 if [ -n "$SIGN_IDENTITY" ]; then
     codesign --force --deep --sign "$SIGN_IDENTITY" \

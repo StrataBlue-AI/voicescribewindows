@@ -3,21 +3,27 @@ import AppKit
 
 struct MenuBarView: View {
     @ObservedObject var appState: AppState
+    @ObservedObject var transcriptionEngine: TranscriptionEngine
     @Environment(\.openWindow) private var openWindow
     @State private var showCopiedFeedback = false
 
+    init(appState: AppState) {
+        self.appState = appState
+        self.transcriptionEngine = appState.transcriptionEngine
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 14) {
             statusSection
-            Divider()
+            SBRule(tick: false)
             modelSection
-            Divider()
             lastTranscriptionSection
-            Divider()
+            SBRule(tick: false)
             controlsSection
         }
-        .padding()
+        .padding(16)
         .frame(width: 300)
+        .sbWindow()
         .onChange(of: appState.showOnboarding) { showOnboarding in
             if showOnboarding {
                 openWindow(id: "onboarding")
@@ -25,173 +31,125 @@ struct MenuBarView: View {
         }
     }
 
+    // MARK: Status
+
     @ViewBuilder
     private var statusSection: some View {
-        HStack {
-            statusIcon
+        HStack(spacing: 12) {
+            statusMark
             VStack(alignment: .leading, spacing: 2) {
                 Text(statusText)
-                    .font(.headline)
+                    .font(SB.heading)
+                    .foregroundColor(SB.fg)
                 Text(statusDescription)
-                    .font(.caption)
-                    .foregroundColor(.secondary)
+                    .font(SB.caption)
+                    .foregroundColor(SB.fg3)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            Spacer()
+            Spacer(minLength: 0)
             if case .recording = appState.state {
                 AudioLevelIndicator(level: appState.audioLevel)
             }
         }
     }
 
+    /// The brand hexagon, coloured by state like the Windows tray icon:
+    /// blue ready, red recording, amber transcribing, grey loading.
     @ViewBuilder
-    private var statusIcon: some View {
-        Group {
-            if appState.transcriptionEngine.isDownloading || appState.transcriptionEngine.isLoading {
-                ProgressView()
-                    .controlSize(.small)
-            } else if appState.needsModelDownload || !appState.transcriptionEngine.isModelLoaded {
-                Image(systemName: "arrow.down.circle")
-                    .foregroundColor(.blue)
+    private var statusMark: some View {
+        ZStack {
+            Hexagon()
+                .fill(statusColor.opacity(0.18))
+            Hexagon()
+                .stroke(statusColor, lineWidth: 1.5)
+                .padding(3)
+            if transcriptionEngine.isDownloading || transcriptionEngine.isLoading {
+                ProgressView().controlSize(.mini)
             } else {
-                switch appState.state {
-                case .idle:
-                    Image(systemName: "mic.fill")
-                        .foregroundColor(.green)
-                case .recording:
-                    Image(systemName: "mic.fill")
-                        .foregroundColor(.red)
-                case .processing:
-                    ProgressView()
-                        .controlSize(.small)
-                case .error:
-                    Image(systemName: "exclamationmark.triangle.fill")
-                        .foregroundColor(.orange)
-                }
+                Image(systemName: statusSymbol)
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundColor(statusColor)
             }
         }
-        .frame(width: 24, height: 24)
+        .frame(width: 30, height: 30)
+    }
+
+    private var statusColor: Color {
+        if transcriptionEngine.isDownloading || transcriptionEngine.isLoading {
+            return SB.fg3
+        }
+        if appState.needsModelDownload || !transcriptionEngine.isModelLoaded {
+            return SB.cyan
+        }
+        switch appState.state {
+        case .idle: return SB.cyan
+        case .recording: return SB.danger
+        case .processing: return SB.warn
+        case .error: return SB.warn
+        }
+    }
+
+    private var statusSymbol: String {
+        if appState.needsModelDownload || !transcriptionEngine.isModelLoaded {
+            return "arrow.down"
+        }
+        switch appState.state {
+        case .idle, .recording: return "mic.fill"
+        case .processing: return "ellipsis"
+        case .error: return "exclamationmark"
+        }
     }
 
     private var statusText: String {
-        if appState.transcriptionEngine.isDownloading {
-            return "Downloading..."
-        }
-        if appState.transcriptionEngine.isLoading {
-            return "Loading Model..."
-        }
-        if appState.needsModelDownload {
-            return "Setup Required"
-        }
-        if !appState.transcriptionEngine.isModelLoaded {
-            return "No Model"
-        }
+        if transcriptionEngine.isDownloading { return "Downloading" }
+        if transcriptionEngine.isLoading { return "Loading model" }
+        if appState.needsModelDownload { return "Setup required" }
+        if !transcriptionEngine.isModelLoaded { return "No model" }
         switch appState.state {
-        case .idle:
-            return "Ready"
-        case .recording:
-            return "Recording..."
-        case .processing:
-            return "Processing..."
-        case .error:
-            return "Error"
+        case .idle: return "Ready"
+        case .recording: return "Listening"
+        case .processing: return "Transcribing"
+        case .error: return "Something went wrong"
         }
     }
 
     private var statusDescription: String {
-        if appState.transcriptionEngine.isDownloading {
-            let model = appState.transcriptionEngine.downloadingModel ?? "model"
-            let progress = Int(appState.transcriptionEngine.downloadProgress * 100)
-            return "Downloading \(model)... \(progress)%"
+        if transcriptionEngine.isDownloading {
+            let model = transcriptionEngine.downloadingModel ?? "model"
+            let progress = Int(transcriptionEngine.downloadProgress * 100)
+            return "\(modelDisplayName(model)) · \(progress)%"
         }
-        if appState.transcriptionEngine.isLoading {
-            return "Please wait..."
-        }
-        if appState.needsModelDownload {
-            return "Open Settings to download a model"
-        }
-        if !appState.transcriptionEngine.isModelLoaded {
-            return "Select a model in Settings"
-        }
+        if transcriptionEngine.isLoading { return "One moment..." }
+        if appState.needsModelDownload { return "Open Settings to download a model" }
+        if !transcriptionEngine.isModelLoaded { return "Pick a model in Settings" }
         switch appState.state {
-        case .idle:
-            return "Hold \(appState.triggerKey.displayName) to record"
-        case .recording:
-            return "Release \(appState.triggerKey.displayName) to stop"
-        case .processing:
-            return "Transcribing audio..."
-        case .error(let message):
-            return message
+        case .idle: return "Hold \(appState.triggerKey.displayName) to talk"
+        case .recording: return "Release \(appState.triggerKey.displayName) to stop"
+        case .processing: return "Turning speech into text"
+        case .error(let message): return message
         }
     }
 
-    @ViewBuilder
-    private var lastTranscriptionSection: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack {
-                Text("Last Transcription")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-                Spacer()
-                if !appState.lastTranscription.isEmpty {
-                    Button(action: copyTranscription) {
-                        Image(systemName: showCopiedFeedback ? "checkmark" : "doc.on.doc")
-                            .font(.caption)
-                            .foregroundColor(showCopiedFeedback ? .green : .secondary)
-                    }
-                    .buttonStyle(.borderless)
-                    .help("Copy to clipboard")
-                }
-            }
-
-            if appState.lastTranscription.isEmpty {
-                Text("No transcriptions yet")
-                    .font(.body)
-                    .foregroundColor(.secondary)
-                    .italic()
-            } else {
-                Text(appState.lastTranscription)
-                    .font(.body)
-                    .lineLimit(3)
-            }
-        }
-    }
-
-    private func copyTranscription() {
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(appState.lastTranscription, forType: .string)
-
-        withAnimation {
-            showCopiedFeedback = true
-        }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-            withAnimation {
-                showCopiedFeedback = false
-            }
-        }
-    }
+    // MARK: Model
 
     @ViewBuilder
     private var modelSection: some View {
         HStack {
-            Text("Model")
-                .font(.caption)
-                .foregroundColor(.secondary)
-
+            Eyebrow(text: "Model", color: SB.fg3)
             Spacer()
-
-            if appState.transcriptionEngine.isLoading {
-                ProgressView()
-                    .controlSize(.small)
-                Text("Loading...")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
+            if transcriptionEngine.isLoading {
+                ProgressView().controlSize(.small)
+            } else if downloadedModels.isEmpty {
+                Text("None downloaded")
+                    .font(SB.caption)
+                    .foregroundColor(SB.fg3)
             } else {
                 Picker("", selection: Binding(
-                    get: { appState.transcriptionEngine.selectedModel },
+                    get: { transcriptionEngine.selectedModel },
                     set: { newModel in
                         Task {
-                            try? await appState.transcriptionEngine.changeModel(to: newModel)
-                            if appState.transcriptionEngine.isModelLoaded {
+                            try? await transcriptionEngine.changeModel(to: newModel)
+                            if transcriptionEngine.isModelLoaded {
                                 appState.state = .idle
                             }
                         }
@@ -202,13 +160,13 @@ struct MenuBarView: View {
                     }
                 }
                 .labelsHidden()
-                .frame(width: 100)
+                .frame(width: 120)
             }
         }
     }
 
     private var downloadedModels: [String] {
-        appState.transcriptionEngine.modelInfos
+        transcriptionEngine.modelInfos
             .filter { $0.isDownloaded }
             .map { $0.name }
     }
@@ -224,21 +182,75 @@ struct MenuBarView: View {
         }
     }
 
+    // MARK: Last transcription
+
     @ViewBuilder
-    private var controlsSection: some View {
-        VStack(spacing: 8) {
+    private var lastTranscriptionSection: some View {
+        VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Button("Settings...") {
-                    openWindow(id: "settings")
-                    NSApp.activate(ignoringOtherApps: true)
-                }
-
+                Eyebrow(text: "Last transcription", color: SB.fg3)
                 Spacer()
-
-                Button("Quit") {
-                    NSApplication.shared.terminate(nil)
+                if !appState.lastTranscription.isEmpty {
+                    Button(action: copyTranscription) {
+                        Image(systemName: showCopiedFeedback ? "checkmark" : "doc.on.doc")
+                            .font(.system(size: 11))
+                    }
+                    .buttonStyle(SBIconButtonStyle(color: showCopiedFeedback ? SB.success : SB.fg2))
+                    .help("Copy to clipboard")
                 }
             }
+
+            SBCard {
+                Group {
+                    if appState.lastTranscription.isEmpty {
+                        Text("Nothing yet. Hold \(appState.triggerKey.displayName) and speak.")
+                            .foregroundColor(SB.fg3)
+                    } else {
+                        Text(appState.lastTranscription)
+                            .foregroundColor(SB.fg)
+                            .lineLimit(3)
+                    }
+                }
+                .font(SB.body)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+    }
+
+    private func copyTranscription() {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(appState.lastTranscription, forType: .string)
+
+        withAnimation { showCopiedFeedback = true }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+            withAnimation { showCopiedFeedback = false }
+        }
+    }
+
+    // MARK: Controls
+
+    @ViewBuilder
+    private var controlsSection: some View {
+        HStack {
+            HStack(spacing: 6) {
+                Image(systemName: "lock.fill").font(.system(size: 9))
+                Text("On-device")
+            }
+            .font(SB.caption)
+            .foregroundColor(SB.fg3)
+
+            Spacer()
+
+            Button("Quit") {
+                NSApplication.shared.terminate(nil)
+            }
+            .buttonStyle(.sbSmall)
+
+            Button("Settings") {
+                openWindow(id: "settings")
+                NSApp.activate(ignoringOtherApps: true)
+            }
+            .buttonStyle(.sbSmallPrimary)
         }
     }
 }
@@ -249,24 +261,12 @@ struct AudioLevelIndicator: View {
     var body: some View {
         GeometryReader { geometry in
             ZStack(alignment: .leading) {
-                RoundedRectangle(cornerRadius: 2)
-                    .fill(Color.gray.opacity(0.3))
-
-                RoundedRectangle(cornerRadius: 2)
-                    .fill(levelColor)
-                    .frame(width: geometry.size.width * CGFloat(level))
+                Capsule().fill(SB.border)
+                Capsule()
+                    .fill(level > 0.85 ? SB.warn : SB.cyan)
+                    .frame(width: geometry.size.width * CGFloat(min(max(level, 0), 1)))
             }
         }
-        .frame(width: 40, height: 8)
-    }
-
-    private var levelColor: Color {
-        if level > 0.8 {
-            return .red
-        } else if level > 0.5 {
-            return .yellow
-        } else {
-            return .green
-        }
+        .frame(width: 40, height: 4)
     }
 }

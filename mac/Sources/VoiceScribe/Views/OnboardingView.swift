@@ -19,13 +19,13 @@ struct OnboardingView: View {
 
     private let permissionSteps = [
         OnboardingStep(
-            icon: "folder.fill",
+            icon: "folder",
             title: "Files & Folders",
             description: "Required to download and store Whisper speech recognition models locally on your Mac. Allow access when prompted.",
             permissionKey: "storage"
         ),
         OnboardingStep(
-            icon: "mic.fill",
+            icon: "mic",
             title: "Microphone Access",
             description: "Required to capture your voice for transcription. Audio is processed entirely on-device and never sent anywhere.",
             permissionKey: "microphone"
@@ -53,10 +53,10 @@ struct OnboardingView: View {
     private let totalSteps = 6 // 1 welcome + 5 permissions (including launch at login)
 
     var body: some View {
-        VStack(spacing: 24) {
+        VStack(alignment: .leading, spacing: 20) {
             headerSection
 
-            Divider()
+            SBRule()
 
             if currentStep == 0 {
                 welcomeContent
@@ -64,12 +64,13 @@ struct OnboardingView: View {
                 permissionStepContent
             }
 
-            Spacer()
+            Spacer(minLength: 0)
 
             navigationButtons
         }
-        .padding(24)
-        .frame(width: 450, height: 580)
+        .padding(28)
+        .frame(width: 480, height: 600)
+        .sbWindow()
         .onAppear {
             permissionManager.checkAllPermissions()
             startTinyDownloadIfNeeded()
@@ -86,72 +87,56 @@ struct OnboardingView: View {
         }
     }
 
+    // MARK: Header
+
     @ViewBuilder
     private var headerSection: some View {
-        VStack(spacing: 8) {
-            Image(systemName: "waveform.circle.fill")
-                .font(.system(size: 48))
-                .foregroundColor(.accentColor)
-
-            Text("Welcome to VoiceScribe")
-                .font(.title)
-                .fontWeight(.bold)
-
-            if currentStep > 0 {
-                Text("Let's set up the permissions needed for voice transcription")
-                    .font(.body)
-                    .foregroundColor(.secondary)
-                    .multilineTextAlignment(.center)
+        HStack(alignment: .top) {
+            SBHeader(
+                eyebrow: currentStep == 0 ? "Welcome" : "Setup \(currentStep) of \(totalSteps - 1)",
+                subtitle: currentStep == 0
+                    ? "Private, on-device dictation for your Mac."
+                    : "A few permissions so VoiceScribe can hear you and type for you."
+            )
+            Spacer()
+            ZStack {
+                Hexagon().fill(SB.cyan.opacity(0.15))
+                Hexagon().stroke(SB.cyan, lineWidth: 1.5).padding(4)
+                Image(systemName: "waveform")
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundColor(SB.cyan)
             }
+            .frame(width: 44, height: 44)
         }
     }
 
+    // MARK: Welcome
+
     @ViewBuilder
     private var welcomeContent: some View {
-        VStack(spacing: 16) {
-            stepIndicator
-
-            Text("Local speech-to-text transcription powered by WhisperKit. All processing happens on-device.")
-                .font(.body)
-                .foregroundColor(.secondary)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-
-            // Fn key usage instruction
-            VStack(spacing: 12) {
+        VStack(alignment: .leading, spacing: 18) {
+            SBCard {
                 HStack(spacing: 16) {
-                    Text(appState.triggerKey.keyLabel)
-                        .font(.system(size: 18, weight: .medium, design: .rounded))
-                        .frame(width: 44, height: 44)
-                        .background(
-                            RoundedRectangle(cornerRadius: 8)
-                                .fill(Color.gray.opacity(0.2))
-                        )
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 8)
-                                .stroke(Color.gray.opacity(0.4), lineWidth: 1)
-                        )
-
+                    KeyCap(label: appState.triggerKey.keyLabel, size: 44)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Hold \(appState.triggerKey.displayName) to record")
-                            .font(.headline)
-                        Text("Release to transcribe into any app")
-                            .font(.subheadline)
-                            .foregroundColor(.secondary)
+                        Text("Hold \(appState.triggerKey.displayName) to talk")
+                            .font(SB.heading)
+                        Text("Let go and your words are typed into any app.")
+                            .font(SB.caption)
+                            .foregroundColor(SB.fg3)
                     }
+                    Spacer(minLength: 0)
                 }
             }
-            .padding(.vertical, 12)
 
-            Divider()
+            Text("Speech recognition runs entirely on this Mac with WhisperKit. Nothing you say is sent anywhere.")
+                .foregroundColor(SB.fg2)
+                .fixedSize(horizontal: false, vertical: true)
 
             VStack(alignment: .leading, spacing: 10) {
-                Text("Setup steps:")
-                    .font(.headline)
-                    .padding(.bottom, 4)
-
-                stepsOverviewRow(number: 1, text: "Files & Folders", icon: "folder.fill")
-                stepsOverviewRow(number: 2, text: "Microphone", icon: "mic.fill")
+                Eyebrow(text: "Setup steps", color: SB.fg3)
+                stepsOverviewRow(number: 1, text: "Files & Folders", icon: "folder")
+                stepsOverviewRow(number: 2, text: "Microphone", icon: "mic")
                 stepsOverviewRow(number: 3, text: "Accessibility", icon: "accessibility")
                 stepsOverviewRow(number: 4, text: "Launch at Login", icon: "power")
                 stepsOverviewRow(number: 5, text: "Input Monitoring", icon: "keyboard")
@@ -161,73 +146,72 @@ struct OnboardingView: View {
 
     @ViewBuilder
     private func stepsOverviewRow(number: Int, text: String, icon: String) -> some View {
-        HStack(spacing: 8) {
-            Text("\(number).")
-                .font(.subheadline)
-                .foregroundColor(.secondary)
-                .frame(width: 20, alignment: .trailing)
+        HStack(spacing: 10) {
+            Text("\(number)")
+                .font(SB.mono)
+                .foregroundColor(SB.fg3)
+                .frame(width: 14, alignment: .trailing)
             Image(systemName: icon)
-                .font(.subheadline)
-                .foregroundColor(.accentColor)
-                .frame(width: 20)
+                .font(.system(size: 12))
+                .foregroundColor(SB.cyan)
+                .frame(width: 18)
             Text(text)
-                .font(.subheadline)
+                .foregroundColor(SB.fg)
         }
     }
+
+    // MARK: Permission steps
 
     @ViewBuilder
     private var permissionStepContent: some View {
         let step = permissionSteps[currentStep - 1]
         let status = permissionStatus(for: step.permissionKey)
 
-        VStack(spacing: 16) {
+        VStack(alignment: .leading, spacing: 16) {
             stepIndicator
 
-            Image(systemName: step.icon)
-                .font(.system(size: 36))
-                .foregroundColor(.accentColor)
-                .frame(height: 50)
+            HStack(spacing: 14) {
+                ZStack {
+                    Hexagon().fill(SB.surface2)
+                    Hexagon().stroke(SB.border, lineWidth: 1)
+                    Image(systemName: step.icon)
+                        .font(.system(size: 18))
+                        .foregroundColor(SB.cyan)
+                }
+                .frame(width: 48, height: 48)
 
-            Text(step.title)
-                .font(.headline)
+                Text(step.title)
+                    .font(SB.heading)
+            }
 
             Text(step.description)
-                .font(.body)
-                .foregroundColor(.secondary)
-                .multilineTextAlignment(.center)
+                .foregroundColor(SB.fg2)
                 .fixedSize(horizontal: false, vertical: true)
 
             if step.permissionKey == "storage" {
                 // No button needed - just use bottom Next button
             } else if step.permissionKey == "launchAtLogin" {
-                VStack(spacing: 12) {
-                    HStack(spacing: 4) {
-                        Image(systemName: launchAtLogin ? "checkmark.circle.fill" : "xmark.circle.fill")
-                            .foregroundColor(launchAtLogin ? .green : .red)
-                        Text(launchAtLogin ? "Enabled" : "Disabled")
-                            .font(.subheadline)
-                    }
-
-                    Button(launchAtLogin ? "Disable" : "Enable") {
+                Toggle("Start VoiceScribe when I log in", isOn: Binding(
+                    get: { launchAtLogin },
+                    set: { enable in
                         do {
-                            if launchAtLogin {
-                                try SMAppService.mainApp.unregister()
-                                launchAtLogin = false
-                            } else {
+                            if enable {
                                 try SMAppService.mainApp.register()
-                                launchAtLogin = true
+                            } else {
+                                try SMAppService.mainApp.unregister()
                             }
                         } catch {
                             // Failed to change state
                         }
+                        launchAtLogin = SMAppService.mainApp.status == .enabled
                     }
-                    .buttonStyle(.borderedProminent)
-                }
+                ))
+                .toggleStyle(.sbSwitch)
             } else if step.permissionKey == "inputMonitoring" {
                 if status == .granted {
                     statusView(for: status)
                 } else {
-                    VStack(spacing: 12) {
+                    VStack(alignment: .leading, spacing: 10) {
                         Button(action: {
                             // Mark onboarding as completed before opening System Settings
                             // since Input Monitoring will restart the app
@@ -236,14 +220,11 @@ struct OnboardingView: View {
                             appState.transcriptionEngine.selectedModel = "tiny"
                             permissionManager.openSystemPreferences(for: "inputMonitoring")
                         }) {
-                            Label("Open System Settings", systemImage: "gear")
+                            Label("Open System Settings", systemImage: "gearshape")
                         }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(.sbPrimary)
 
-                        Text("After adding VoiceScribe, the app will restart automatically.")
-                            .font(.caption)
-                            .foregroundColor(.secondary)
-                            .multilineTextAlignment(.center)
+                        SBHint(text: "After adding VoiceScribe, the app restarts automatically.")
                     }
                 }
             } else {
@@ -253,7 +234,7 @@ struct OnboardingView: View {
                     Button(action: { grantPermission(for: step.permissionKey) }) {
                         Label("Grant Permission", systemImage: "lock.open")
                     }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(.sbPrimary)
                 }
             }
         }
@@ -261,42 +242,26 @@ struct OnboardingView: View {
 
     @ViewBuilder
     private var stepIndicator: some View {
-        HStack {
-            ForEach(0..<totalSteps, id: \.self) { index in
-                Circle()
-                    .fill(index == currentStep ? Color.accentColor : Color.gray.opacity(0.3))
-                    .frame(width: 8, height: 8)
+        HStack(spacing: 6) {
+            ForEach(1..<totalSteps, id: \.self) { index in
+                Capsule()
+                    .fill(index == currentStep ? SB.cyan : (index < currentStep ? SB.cyan.opacity(0.4) : SB.border))
+                    .frame(width: index == currentStep ? 20 : 8, height: 4)
             }
         }
+        .animation(.easeOut(duration: 0.2), value: currentStep)
     }
 
     @ViewBuilder
     private func statusView(for status: PermissionStatus) -> some View {
-        HStack(spacing: 6) {
-            switch status {
-            case .granted:
-                Image(systemName: "checkmark.circle.fill")
-                    .foregroundColor(.green)
-                Text("Permission Granted")
-                    .foregroundColor(.green)
-            case .requested:
-                Image(systemName: "checkmark.circle")
-                    .foregroundColor(.blue)
-                Text("Permission Requested")
-                    .foregroundColor(.blue)
-            case .denied:
-                Image(systemName: "xmark.circle.fill")
-                    .foregroundColor(.orange)
-                Text("Permission Required")
-                    .foregroundColor(.orange)
-            case .notDetermined:
-                Image(systemName: "questionmark.circle")
-                    .foregroundColor(.orange)
-                Text("Permission Required")
-                    .foregroundColor(.orange)
-            }
+        switch status {
+        case .granted:
+            StatusTag(text: "Permission granted", color: SB.success)
+        case .requested:
+            StatusTag(text: "Permission requested", color: SB.cyan)
+        case .denied, .notDetermined:
+            StatusTag(text: "Permission required", color: SB.warn)
         }
-        .font(.subheadline)
     }
 
     @ViewBuilder
@@ -308,6 +273,7 @@ struct OnboardingView: View {
                         currentStep -= 1
                     }
                 }
+                .buttonStyle(.sbGhost)
             }
 
             Spacer()
@@ -322,7 +288,7 @@ struct OnboardingView: View {
                     }
                     permissionManager.checkAllPermissions()
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.sbPrimary)
             }
         }
     }

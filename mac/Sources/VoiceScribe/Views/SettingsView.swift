@@ -10,6 +10,7 @@ struct SettingsView: View {
     @State private var modelToDelete: String?
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
     @State private var showResetConfirmation = false
+    @AppStorage(OverlayPrefs.key) private var showOverlay = true
 
     init(appState: AppState) {
         self.appState = appState
@@ -17,54 +18,27 @@ struct SettingsView: View {
     }
 
     var body: some View {
-        VStack(spacing: 16) {
-            // App branding header
-            HStack(spacing: 12) {
-                if let appIcon = NSApp.applicationIconImage {
-                    Image(nsImage: appIcon)
-                        .resizable()
-                        .aspectRatio(contentMode: .fit)
-                        .frame(width: 48, height: 48)
-                        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        VStack(alignment: .leading, spacing: 0) {
+            SBHeader(eyebrow: "Settings",
+                     subtitle: "Hold a key, speak, let go. Your words land where you type.")
+                .padding(.horizontal, 28)
+                .padding(.top, 24)
+
+            ScrollView {
+                VStack(alignment: .leading, spacing: 10) {
+                    modelSection
+                    inputSection
+                    behaviorSection
+                    permissionsSection
                 }
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("VoiceScribe")
-                        .font(.title)
-                        .fontWeight(.bold)
-                    Text("Local speech recognition powered by WhisperKit. All processing on-device.")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-                }
-                Spacer()
-                Button("Done") {
-                    NSApp.keyWindow?.close()
-                }
-                .buttonStyle(.borderedProminent)
-                .keyboardShortcut(.escape, modifiers: [])
+                .padding(.horizontal, 28)
+                .padding(.bottom, 8)
             }
-            .padding(.bottom, 4)
 
-            Divider()
-
-            // Models section
-            modelSection
-
-            Divider()
-
-            // Permissions section
-            permissionsSection
-
-            Divider()
-
-            // Fn key usage
-            fnKeySection
-
-            Spacer()
+            footer
         }
-        .padding()
-        .padding(.top, 10)
-        .padding(.bottom, 10)
-        .frame(width: 450, height: 680)
+        .frame(width: 500, height: 720)
+        .sbWindow()
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             appState.permissionManager.checkAllPermissions()
         }
@@ -90,105 +64,183 @@ struct SettingsView: View {
         }
     }
 
+    // MARK: Transcription
+
     @ViewBuilder
     private var modelSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Text("Whisper Models")
-                    .font(.headline)
-                Spacer()
-                if transcriptionEngine.isDownloading {
-                    HStack(spacing: 6) {
-                        ProgressView()
-                            .controlSize(.small)
-                        Text("Downloading \(transcriptionEngine.downloadingModel ?? "")...")
-                            .font(.caption)
-                            .foregroundColor(.secondary)
-                    }
-                }
-            }
+        SBSection(icon: "globe", title: "Transcription")
 
-            ScrollView {
-                VStack(spacing: 6) {
-                    ForEach(transcriptionEngine.modelInfos, id: \.name) { info in
-                        ModelRowView(
-                            info: info,
-                            isSelected: transcriptionEngine.selectedModel == info.name,
-                            isDownloading: transcriptionEngine.downloadingModel == info.name,
-                            isAnyDownloading: transcriptionEngine.isDownloading,
-                            downloadProgress: transcriptionEngine.downloadProgress,
-                            onSelect: {
-                                Task {
-                                    try? await transcriptionEngine.changeModel(to: info.name)
-                                }
-                            },
-                            onDownload: {
-                                Task {
-                                    try? await transcriptionEngine.downloadModel(info.name)
-                                }
-                            },
-                            onDelete: {
-                                modelToDelete = info.name
-                                showDeleteConfirmation = true
-                            }
-                        )
-                    }
-                }
-            }
-            .frame(height: 260)
-
-            if transcriptionEngine.isLoading {
-                HStack {
-                    ProgressView()
-                        .controlSize(.small)
+        HStack {
+            Text("Model")
+                .foregroundColor(SB.fg2)
+            Spacer()
+            if transcriptionEngine.isDownloading {
+                Text("Downloading \(transcriptionEngine.downloadingModel ?? "")...")
+                    .font(SB.caption)
+                    .foregroundColor(SB.fg3)
+            } else if transcriptionEngine.isLoading {
+                HStack(spacing: 6) {
+                    ProgressView().controlSize(.small)
                     Text("Loading model...")
-                        .font(.caption)
+                        .font(SB.caption)
+                        .foregroundColor(SB.fg3)
                 }
             }
         }
+
+        VStack(spacing: 6) {
+            ForEach(transcriptionEngine.modelInfos, id: \.name) { info in
+                ModelRowView(
+                    info: info,
+                    isSelected: transcriptionEngine.selectedModel == info.name,
+                    isDownloading: transcriptionEngine.downloadingModel == info.name,
+                    isAnyDownloading: transcriptionEngine.isDownloading,
+                    downloadProgress: transcriptionEngine.downloadProgress,
+                    onSelect: {
+                        Task {
+                            try? await transcriptionEngine.changeModel(to: info.name)
+                        }
+                    },
+                    onDownload: {
+                        Task {
+                            try? await transcriptionEngine.downloadModel(info.name)
+                        }
+                    },
+                    onDelete: {
+                        modelToDelete = info.name
+                        showDeleteConfirmation = true
+                    }
+                )
+            }
+        }
+
+        SBHint(text: "Models download once, then run entirely on this Mac.")
     }
+
+    // MARK: Input
+
+    @ViewBuilder
+    private var inputSection: some View {
+        SBSection(icon: "mic", title: "Input")
+
+        HStack(spacing: 14) {
+            KeyCap(label: appState.triggerKey.keyLabel)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Hold \(appState.triggerKey.displayName) to talk")
+                    .font(SB.bodySemi)
+                Text(appState.triggerKey == .spacebar
+                     ? "Release to transcribe. Quick taps still type a space."
+                     : "Release to transcribe into any app.")
+                    .font(SB.caption)
+                    .foregroundColor(SB.fg3)
+            }
+
+            Spacer()
+
+            Picker("", selection: $appState.triggerKey) {
+                ForEach(TriggerKey.allCases, id: \.self) { key in
+                    Text(key.displayName).tag(key)
+                }
+            }
+            .labelsHidden()
+            .frame(width: 110)
+        }
+    }
+
+    // MARK: Behavior
+
+    @ViewBuilder
+    private var behaviorSection: some View {
+        SBSection(icon: "gearshape", title: "Behavior")
+
+        Toggle("Show the recording overlay", isOn: $showOverlay)
+            .toggleStyle(.sbSwitch)
+
+        Toggle("Start VoiceScribe when I log in", isOn: Binding(
+            get: { launchAtLogin },
+            set: { enable in
+                do {
+                    if enable {
+                        try SMAppService.mainApp.register()
+                    } else {
+                        try SMAppService.mainApp.unregister()
+                    }
+                } catch {
+                    // Leave the switch where macOS says it is
+                }
+                launchAtLogin = SMAppService.mainApp.status == .enabled
+            }
+        ))
+        .toggleStyle(.sbSwitch)
+    }
+
+    // MARK: Permissions
 
     @ViewBuilder
     private var permissionsSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Permissions")
-                .font(.headline)
+        SBSection(icon: "lock", title: "Permissions")
 
+        VStack(spacing: 8) {
             PermissionRowView(
                 title: "Microphone",
                 status: appState.permissionManager.microphoneStatus,
                 action: { appState.permissionManager.openSystemPreferences(for: "microphone") }
             )
-
             PermissionRowView(
                 title: "Input Monitoring",
                 status: appState.permissionManager.inputMonitoringStatus,
                 action: { appState.permissionManager.openSystemPreferences(for: "inputMonitoring") }
             )
-
             PermissionRowView(
                 title: "Accessibility",
                 status: appState.permissionManager.accessibilityStatus,
                 action: { appState.permissionManager.openSystemPreferences(for: "accessibility") }
             )
-
             PermissionRowView(
                 title: "Files & Folders",
                 status: appState.permissionManager.filesAndFoldersStatus,
                 action: { appState.permissionManager.openSystemPreferences(for: "filesAndFolders") }
             )
+        }
 
-            LaunchAtLoginRowView(isEnabled: $launchAtLogin)
+        HStack {
+            SBHint(text: "Start over: clears settings and permissions, then quits.")
+            Spacer()
+            Button("Reset All") {
+                showResetConfirmation = true
+            }
+            .buttonStyle(.sbSmallDanger)
+        }
+        .padding(.top, 4)
+    }
 
+    // MARK: Footer
+
+    @ViewBuilder
+    private var footer: some View {
+        VStack(spacing: 16) {
+            SBRule(tick: false)
             HStack {
-                Spacer()
-                Button("Reset All") {
-                    showResetConfirmation = true
+                HStack(spacing: 6) {
+                    Image(systemName: "lock.fill").font(.system(size: 10))
+                    Text("Runs offline. Audio never leaves this Mac.")
                 }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
+                .font(SB.caption)
+                .foregroundColor(SB.fg3)
+
+                Spacer()
+
+                Button("Done") {
+                    NSApp.keyWindow?.close()
+                }
+                .buttonStyle(.sbPrimary)
+                .keyboardShortcut(.escape, modifiers: [])
             }
         }
+        .padding(.horizontal, 28)
+        .padding(.top, 8)
+        .padding(.bottom, 20)
     }
 
     private func resetAndRestartOnboarding() {
@@ -209,52 +261,6 @@ struct SettingsView: View {
 
         NSApplication.shared.terminate(nil)
     }
-
-    @ViewBuilder
-    private var fnKeySection: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Trigger Key")
-                .font(.headline)
-
-            HStack(spacing: 16) {
-                Text(appState.triggerKey.keyLabel)
-                    .font(.system(size: 14, weight: .medium, design: .rounded))
-                    .frame(width: 32, height: 32)
-                    .background(
-                        RoundedRectangle(cornerRadius: 6)
-                            .fill(Color.gray.opacity(0.2))
-                    )
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 6)
-                            .stroke(Color.gray.opacity(0.4), lineWidth: 1)
-                    )
-
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Hold \(appState.triggerKey.displayName) to record")
-                        .font(.subheadline)
-                        .fontWeight(.medium)
-                    Text("Release to transcribe into any app")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-                    if appState.triggerKey == .spacebar {
-                        Text("Quick taps still type a normal space")
-                            .font(.caption)
-                            .foregroundColor(.secondary)
-                    }
-                }
-
-                Spacer()
-
-                Picker("", selection: $appState.triggerKey) {
-                    ForEach(TriggerKey.allCases, id: \.self) { key in
-                        Text(key.displayName).tag(key)
-                    }
-                }
-                .labelsHidden()
-                .frame(width: 110)
-            }
-        }
-    }
 }
 
 struct ModelRowView: View {
@@ -268,71 +274,57 @@ struct ModelRowView: View {
     let onDelete: () -> Void
 
     var body: some View {
-        HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 6) {
-                    Text(info.displayName)
-                        .fontWeight(isSelected ? .semibold : .regular)
-                    if isSelected {
-                        Image(systemName: "checkmark.circle.fill")
-                            .foregroundColor(.green)
-                            .font(.caption)
-                    }
-                }
-
-                HStack(spacing: 8) {
-                    Text(info.description)
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-                    Text("•")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-                    Text(info.isDownloaded ? (info.downloadedSize ?? info.estimatedSize) : info.estimatedSize)
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-                }
-            }
-
-            Spacer()
-
-            if isDownloading {
-                HStack(spacing: 8) {
-                    ProgressView(value: downloadProgress)
-                        .frame(width: 80)
-                    Text("\(Int(downloadProgress * 100))%")
-                        .font(.caption)
-                        .monospacedDigit()
-                        .frame(width: 35, alignment: .trailing)
-                }
-            } else if info.isDownloaded {
-                HStack(spacing: 6) {
-                    if !isSelected {
-                        Button("Use") {
-                            onSelect()
+        SBCard(highlighted: isSelected) {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack(spacing: 8) {
+                        Text(info.displayName)
+                            .font(isSelected ? SB.bodySemi : SB.body)
+                            .foregroundColor(SB.fg)
+                        if isSelected {
+                            Text("IN USE")
+                                .font(SB.eyebrow)
+                                .tracking(1.2)
+                                .foregroundColor(SB.cyan)
                         }
-                        .buttonStyle(.bordered)
-                        .controlSize(.small)
                     }
-                    Button(action: onDelete) {
-                        Image(systemName: "trash")
+                    Text("\(info.description) · \(info.isDownloaded ? (info.downloadedSize ?? info.estimatedSize) : info.estimatedSize)")
+                        .font(SB.caption)
+                        .foregroundColor(SB.fg3)
+                }
+
+                Spacer()
+
+                if isDownloading {
+                    HStack(spacing: 8) {
+                        SBProgressBar(fraction: downloadProgress)
+                            .frame(width: 80)
+                        Text("\(Int(downloadProgress * 100))%")
+                            .font(SB.mono)
+                            .foregroundColor(SB.fg2)
+                            .frame(width: 38, alignment: .trailing)
                     }
-                    .buttonStyle(.borderless)
-                    .foregroundColor(.red)
-                    .disabled(isAnyDownloading)
+                } else if info.isDownloaded {
+                    HStack(spacing: 6) {
+                        if !isSelected {
+                            Button("Use", action: onSelect)
+                                .buttonStyle(.sbSmall)
+                        }
+                        Button(action: onDelete) {
+                            Image(systemName: "trash")
+                                .font(.system(size: 11))
+                        }
+                        .buttonStyle(SBIconButtonStyle(color: SB.fg3))
+                        .disabled(isAnyDownloading)
+                        .help("Delete this model")
+                    }
+                } else {
+                    Button("Download", action: onDownload)
+                        .buttonStyle(.sbSmallPrimary)
+                        .disabled(isAnyDownloading)
                 }
-            } else {
-                Button("Download") {
-                    onDownload()
-                }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.small)
-                .disabled(isAnyDownloading)
             }
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 8)
-        .background(isSelected ? Color.accentColor.opacity(0.1) : (isDownloading ? Color.blue.opacity(0.05) : Color.clear))
-        .cornerRadius(6)
     }
 }
 
@@ -344,52 +336,14 @@ struct PermissionRowView: View {
     var body: some View {
         HStack {
             Text(title)
+                .foregroundColor(SB.fg2)
             Spacer()
-            HStack(spacing: 4) {
-                Image(systemName: status == .granted ? "checkmark.circle.fill" : "xmark.circle.fill")
-                    .foregroundColor(status == .granted ? .green : .red)
-                Text(status == .granted ? "Granted" : "Denied")
-                    .font(.caption)
-            }
+            StatusTag(text: status == .granted ? "Granted" : "Not granted",
+                      color: status == .granted ? SB.success : SB.warn)
             if status != .granted {
-                Button("Fix") {
-                    action()
-                }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
+                Button("Fix", action: action)
+                    .buttonStyle(.sbSmall)
             }
-        }
-    }
-}
-
-struct LaunchAtLoginRowView: View {
-    @Binding var isEnabled: Bool
-
-    var body: some View {
-        HStack {
-            Text("Launch at Login")
-            Spacer()
-            HStack(spacing: 4) {
-                Image(systemName: isEnabled ? "checkmark.circle.fill" : "xmark.circle.fill")
-                    .foregroundColor(isEnabled ? .green : .red)
-                Text(isEnabled ? "Enabled" : "Disabled")
-                    .font(.caption)
-            }
-            Button(isEnabled ? "Disable" : "Enable") {
-                do {
-                    if isEnabled {
-                        try SMAppService.mainApp.unregister()
-                        isEnabled = false
-                    } else {
-                        try SMAppService.mainApp.register()
-                        isEnabled = true
-                    }
-                } catch {
-                    // Failed to change state
-                }
-            }
-            .buttonStyle(.bordered)
-            .controlSize(.small)
         }
     }
 }
