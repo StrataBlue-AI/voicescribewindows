@@ -24,7 +24,7 @@ public struct ModelMetadata {
 
     public static func description(for model: String) -> String {
         switch model {
-        case "parakeet": return "Most accurate � punctuation � 25 languages"
+        case "parakeet": return "Most accurate • punctuation • 25 languages"
         case "tiny": return "Fastest • ~0.1s per 10s audio"
         case "base": return "Balanced • ~0.1s per 10s audio"
         case "small": return "Accurate • ~0.2s per 10s audio"
