@@ -79,11 +79,12 @@ struct OnboardingView: View {
 
     private func startTinyDownloadIfNeeded() {
         guard !hasStartedTinyDownload else { return }
-        guard !appState.transcriptionEngine.isModelDownloaded("tiny") else { return }
+        let model = TranscriptionEngine.defaultModel
+        guard !appState.transcriptionEngine.isModelDownloaded(model) else { return }
 
         hasStartedTinyDownload = true
         Task {
-            try? await appState.transcriptionEngine.downloadModel("tiny")
+            try? await appState.transcriptionEngine.downloadModel(model)
         }
     }
 
@@ -129,7 +130,7 @@ struct OnboardingView: View {
                 }
             }
 
-            Text("Speech recognition runs entirely on this Mac with WhisperKit. Nothing you say is sent anywhere.")
+            Text("Speech recognition runs entirely on this Mac. Nothing you say is sent anywhere.")
                 .foregroundColor(SB.fg2)
                 .fixedSize(horizontal: false, vertical: true)
 
@@ -217,7 +218,7 @@ struct OnboardingView: View {
                             // since Input Monitoring will restart the app
                             UserDefaults.standard.set(true, forKey: "hasCompletedOnboarding")
                             UserDefaults.standard.set(true, forKey: "inputMonitoringRequested")
-                            appState.transcriptionEngine.selectedModel = "tiny"
+                            appState.transcriptionEngine.selectedModel = TranscriptionEngine.defaultModel
                             permissionManager.openSystemPreferences(for: "inputMonitoring")
                         }) {
                             Label("Open System Settings", systemImage: "gearshape")

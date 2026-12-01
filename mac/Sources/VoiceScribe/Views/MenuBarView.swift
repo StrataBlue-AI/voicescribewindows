@@ -1,5 +1,6 @@
 import SwiftUI
 import AppKit
+import VoiceScribeCore
 
 struct MenuBarView: View {
     @ObservedObject var appState: AppState
@@ -172,14 +173,7 @@ struct MenuBarView: View {
     }
 
     private func modelDisplayName(_ model: String) -> String {
-        switch model {
-        case "tiny": return "Tiny"
-        case "base": return "Base"
-        case "small": return "Small"
-        case "medium": return "Medium"
-        case "large-v3": return "Large v3"
-        default: return model.capitalized
-        }
+        ModelMetadata.displayName(for: model)
     }
 
     // MARK: Last transcription

@@ -17,7 +17,7 @@ enum TranscriptionError: Error, LocalizedError {
     var errorDescription: String? {
         switch self {
         case .modelNotLoaded:
-            return "Whisper model not loaded"
+            return "Speech model not loaded"
         case .transcriptionFailed(let message):
             return "Transcription failed: \(message)"
         case .noAudioData:
@@ -55,11 +55,16 @@ final class TranscriptionEngine: ObservableObject {
 
     #if arch(arm64)
     private var whisperKit: WhisperKit?
+    private var parakeet: ParakeetBackend?
+    static let parakeetModel = "parakeet"
+    /// Parakeet on Apple Silicon (most accurate, punctuation built in), like the Windows app.
+    static let defaultModel = parakeetModel
     static let availableModels = ModelMetadata.availableModels
     static let modelBasePath = FileManager.default.homeDirectoryForCurrentUser
         .appendingPathComponent("Library/Caches/WhisperKit/models/argmaxinc/whisperkit-coreml")
     #else
     private var whisper: Whisper?
+    static let defaultModel = "tiny"
     static let availableModels = ["tiny", "base", "small", "medium"]
     static let modelBasePath = FileManager.default.homeDirectoryForCurrentUser
         .appendingPathComponent("Library/Caches/VoiceScribe/whisper-ggml")
@@ -77,7 +82,7 @@ final class TranscriptionEngine: ObservableObject {
            Self.availableModels.contains(saved) {
             selectedModel = saved
         } else {
-            selectedModel = "tiny"
+            selectedModel = Self.defaultModel
         }
         refreshModelInfos()
     }
@@ -99,6 +104,9 @@ final class TranscriptionEngine: ObservableObject {
 
     func modelPath(_ model: String) -> URL {
         #if arch(arm64)
+        if model == Self.parakeetModel {
+            return ParakeetBackend.modelDirectory
+        }
         return Self.modelBasePath.appendingPathComponent("openai_whisper-\(model)")
         #else
         return Self.modelBasePath.appendingPathComponent("ggml-\(model).bin")
@@ -106,7 +114,12 @@ final class TranscriptionEngine: ObservableObject {
     }
 
     func isModelDownloaded(_ model: String) -> Bool {
-        FileManager.default.fileExists(atPath: modelPath(model).path)
+        #if arch(arm64)
+        if model == Self.parakeetModel {
+            return ParakeetBackend.isDownloaded
+        }
+        #endif
+        return FileManager.default.fileExists(atPath: modelPath(model).path)
     }
 
     func modelSize(_ model: String) -> String? {
@@ -132,6 +145,18 @@ final class TranscriptionEngine: ObservableObject {
 
         #if arch(arm64)
         do {
+            if model == Self.parakeetModel {
+                try await ParakeetBackend.download { [weak self] fraction in
+                    Task { @MainActor in
+                        self?.downloadProgress = fraction
+                    }
+                }
+                refreshModelInfos()
+                isDownloading = false
+                downloadingModel = nil
+                downloadProgress = 0
+                return
+            }
             let _ = try await WhisperKit.download(
                 variant: model,
                 downloadBase: Self.modelBasePath.deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent(),
@@ -195,6 +220,7 @@ final class TranscriptionEngine: ObservableObject {
         if selectedModel == model && isModelLoaded {
             #if arch(arm64)
             whisperKit = nil
+            parakeet = nil
             #else
             whisper = nil
             #endif
@@ -214,6 +240,22 @@ final class TranscriptionEngine: ObservableObject {
         loadingProgress = 0
 
         #if arch(arm64)
+        if selectedModel == Self.parakeetModel {
+            do {
+                whisperKit = nil
+                parakeet = try await ParakeetBackend.load()
+                isModelLoaded = true
+                loadingProgress = 1.0
+                isLoading = false
+            } catch {
+                parakeet = nil
+                isModelLoaded = false
+                isLoading = false
+                throw TranscriptionError.transcriptionFailed(error.localizedDescription)
+            }
+            return
+        }
+
         let modelFolder = modelPath(selectedModel).path
         let computeOptions = ModelComputeOptions()
 
@@ -251,6 +293,16 @@ final class TranscriptionEngine: ObservableObject {
 
     func transcribe(audioSamples: [Float]) async throws -> String {
         #if arch(arm64)
+        if selectedModel == Self.parakeetModel {
+            guard let parakeet, isModelLoaded else {
+                throw TranscriptionError.modelNotLoaded
+            }
+            if audioSamples.isEmpty {
+                throw TranscriptionError.noAudioData
+            }
+            return try await parakeet.transcribe(audioSamples)
+        }
+
         guard let whisperKit = whisperKit, isModelLoaded else {
             throw TranscriptionError.modelNotLoaded
         }
@@ -282,6 +334,7 @@ final class TranscriptionEngine: ObservableObject {
         isModelLoaded = false
         #if arch(arm64)
         whisperKit = nil
+        parakeet = nil
         #else
         whisper = nil
         #endif

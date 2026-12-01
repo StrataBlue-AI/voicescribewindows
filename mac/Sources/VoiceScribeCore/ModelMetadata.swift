@@ -2,6 +2,7 @@ import Foundation
 
 public struct ModelMetadata {
     public static let availableModels = [
+        "parakeet",
         "tiny",
         "base",
         "small",
@@ -11,6 +12,7 @@ public struct ModelMetadata {
 
     public static func displayName(for model: String) -> String {
         switch model {
+        case "parakeet": return "Parakeet"
         case "tiny": return "Tiny"
         case "base": return "Base"
         case "small": return "Small"
@@ -22,6 +24,7 @@ public struct ModelMetadata {
 
     public static func description(for model: String) -> String {
         switch model {
+        case "parakeet": return "Most accurate • punctuation • 25 languages"
         case "tiny": return "Fastest â€¢ ~0.1s per 10s audio"
         case "base": return "Balanced â€¢ ~0.1s per 10s audio"
         case "small": return "Accurate â€¢ ~0.2s per 10s audio"
@@ -33,6 +36,7 @@ public struct ModelMetadata {
 
     public static func estimatedSize(for model: String) -> String {
         switch model {
+        case "parakeet": return "~650 MB"
         case "tiny": return "~75 MB"
         case "base": return "~145 MB"
         case "small": return "~480 MB"

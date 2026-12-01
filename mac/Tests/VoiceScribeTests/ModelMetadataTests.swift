@@ -6,7 +6,8 @@ final class ModelMetadataTests: XCTestCase {
     func testAvailableModels() {
         let models = ModelMetadata.availableModels
 
-        XCTAssertEqual(models.count, 5)
+        XCTAssertEqual(models.count, 6)
+        XCTAssertEqual(models.first, "parakeet")
         XCTAssertTrue(models.contains("tiny"))
         XCTAssertTrue(models.contains("base"))
         XCTAssertTrue(models.contains("small"))
@@ -15,6 +16,7 @@ final class ModelMetadataTests: XCTestCase {
     }
 
     func testDisplayNames() {
+        XCTAssertEqual(ModelMetadata.displayName(for: "parakeet"), "Parakeet")
         XCTAssertEqual(ModelMetadata.displayName(for: "tiny"), "Tiny")
         XCTAssertEqual(ModelMetadata.displayName(for: "base"), "Base")
         XCTAssertEqual(ModelMetadata.displayName(for: "small"), "Small")
