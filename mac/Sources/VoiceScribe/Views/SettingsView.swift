@@ -11,6 +11,8 @@ struct SettingsView: View {
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
     @State private var showResetConfirmation = false
     @AppStorage(OverlayPrefs.key) private var showOverlay = true
+    @AppStorage(Vocabulary.defaultsKey) private var vocabularyText = ""
+    @FocusState private var vocabularyFocused: Bool
 
     init(appState: AppState) {
         self.appState = appState
@@ -28,6 +30,7 @@ struct SettingsView: View {
                 VStack(alignment: .leading, spacing: 10) {
                     modelSection
                     inputSection
+                    vocabularySection
                     behaviorSection
                     permissionsSection
                 }
@@ -146,6 +149,30 @@ struct SettingsView: View {
             .labelsHidden()
             .frame(width: 110)
         }
+    }
+
+    // MARK: Vocabulary
+
+    @ViewBuilder
+    private var vocabularySection: some View {
+        SBSection(icon: "book", title: "Vocabulary")
+
+        TextEditor(text: $vocabularyText)
+            .font(SB.body)
+            .foregroundColor(SB.fg)
+            .scrollContentBackground(.hidden)
+            .focused($vocabularyFocused)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 6)
+            .frame(height: 92)
+            .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(SB.surface))
+            .overlay(
+                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                    .stroke(vocabularyFocused ? SB.cyan : SB.border, lineWidth: 1)
+            )
+            .animation(.easeOut(duration: 0.12), value: vocabularyFocused)
+
+        SBHint(text: "One per line. A name like StrataBlue also fixes \"strata blue\".\nFor other fixes use  heard words => Correct Words")
     }
 
     // MARK: Behavior

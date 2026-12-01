@@ -154,7 +154,10 @@ final class AppState: ObservableObject {
 
     private func transcribe(samples: [Float]) async {
         do {
-            let text = try await transcriptionEngine.transcribe(audioSamples: samples)
+            let raw = try await transcriptionEngine.transcribe(audioSamples: samples)
+            // Settings > Vocabulary: fix names and jargon, as on Windows
+            let vocabulary = Vocabulary(text: UserDefaults.standard.string(forKey: Vocabulary.defaultsKey) ?? "")
+            let text = vocabulary.apply(to: raw)
 
             if !text.isEmpty {
                 lastTranscription = text

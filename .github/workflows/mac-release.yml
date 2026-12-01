@@ -96,6 +96,11 @@ jobs:
       - name: Build
         run: swift build -c release --arch ${{ matrix.arch }}
 
+      # Unit tests (VoiceScribeCore: vocabulary, Fn key state machine, ...); once is enough
+      - name: Test
+        if: matrix.arch == 'arm64'
+        run: swift test
+
       - name: Create and sign app bundle
         run: |
           APP_BUNDLE="$APP_NAME.app"
