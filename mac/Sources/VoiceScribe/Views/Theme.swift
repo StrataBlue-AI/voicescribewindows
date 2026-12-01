@@ -104,8 +104,9 @@ struct Hexagon: Shape {
         let c = CGPoint(x: rect.midX, y: rect.midY)
         var p = Path()
         for i in 0..<6 {
-            let a = Double(60 * i + 30) * .pi / 180
-            let pt = CGPoint(x: c.x + r * cos(a), y: c.y + r * sin(a))
+            // Darwin.* explicitly: WhisperKit adds overloads that make bare cos/sin ambiguous.
+            let a = Double(60 * i + 30) * Double.pi / 180
+            let pt = CGPoint(x: c.x + r * CGFloat(Darwin.cos(a)), y: c.y + r * CGFloat(Darwin.sin(a)))
             if i == 0 { p.move(to: pt) } else { p.addLine(to: pt) }
         }
         p.closeSubpath()

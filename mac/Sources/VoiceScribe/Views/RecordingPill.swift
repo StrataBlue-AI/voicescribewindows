@@ -160,7 +160,7 @@ final class RecordingPillController {
 // MARK: - View
 
 private func easeOut(_ x: Double) -> Double {
-    1 - pow(1 - min(max(x, 0), 1), 4)  // ease-out-quart, as on Windows
+    1 - Darwin.pow(1 - min(max(x, 0), 1), 4)  // ease-out-quart, as on Windows
 }
 
 struct PillView: View {
@@ -234,9 +234,9 @@ struct PillView: View {
                     ForEach(0..<3, id: \.self) { i in
                         let wave = t * 2 * .pi * 1.1 - Double(i) * 0.7
                         Circle()
-                            .fill(SB.cyan.opacity(0.45 + 0.55 * (sin(wave) + 1) / 2))
+                            .fill(SB.cyan.opacity(0.45 + 0.55 * (Darwin.sin(wave) + 1) / 2))
                             .frame(width: 5.2, height: 5.2)
-                            .offset(y: -sin(wave) * 3.5)
+                            .offset(y: CGFloat(-Darwin.sin(wave) * 3.5))
                     }
                 }
             }
@@ -257,7 +257,7 @@ struct PillView: View {
             ForEach(Array(model.levels.enumerated()), id: \.offset) { i, level in
                 Capsule()
                     .fill(SB.cyan.opacity(0.3 + 0.7 * Double(i) / Double(PillModel.bars - 1)))
-                    .frame(width: 3, height: max(3, pow(level, 0.7) * 28))
+                    .frame(width: 3, height: max(3, CGFloat(Darwin.pow(Double(level), 0.7)) * 28))
             }
         }
         .frame(height: 28)
