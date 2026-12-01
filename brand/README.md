@@ -25,6 +25,7 @@ Sora and Manrope are in `fonts/` with their SIL Open Font Licences. They're the 
 
 - **svg/** master files.
 - **png/** icon at 16 to 1024px, plus lockups and wordmarks at 1600px wide.
+- **macos/AppIcon.icns** Mac app icon, on Apple's grid (824px square inside 1024 with a drop shadow); the Mac build copies it into the app bundle. `AppIcon-1024.png` is the same art as a PNG.
 - **windows/voicescribe.ico** app, installer and shortcut icon (16 to 256px, 16 and 24 are pixel-tuned).
 - **windows/msix-assets/** drop into the MSIX / Store package Assets folder. Names match Visual Studio defaults.
 - **store-listing/** Microsoft Store listing images (300px tile icon, 1:1 box art, 2:3 poster art).
